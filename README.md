@@ -1,8 +1,16 @@
 # Da Reunião ao Documento: Design Docs Gerados por IA
 
-## Descrição
+## Sobre o Desafio
 
-Neste desafio você vai transformar a transcrição de uma reunião técnica em um pacote completo de design docs, usando IA como ferramenta principal de produção.
+O desafio consiste em transformar uma transcrição de uma reunião em documentos técnicos utilizando a IA. A ideia principal é utilizar a IA para criar documentos que permitam o entendimento da necessidade, desde um nivel mais alto de negócio até o nível mais baixo, chegando em detalhes de implementação
+
+## Ferramentas Utilizadas
+
+- **Claude Code CLI**: utilizado na criação dos documentos.
+- **Claude Code Desktop**: utilizado como ferramenta para revisar e aprofundar conceitos de design docs e transforma-los em conhecimento estruturado através de skills que auxiliaram a resolução do desafio.
+
+## Workflow Adotado
+
 
 **Cenário:** uma empresa que opera um Order Management System (OMS) em produção vai construir uma nova feature, um Sistema de Webhooks de Notificação de Pedidos. A decisão técnica já foi tomada em uma reunião entre tech lead, PM, engenheiros e segurança, mas nada foi registrado além da transcrição da call (`TRANSCRICAO.md`).
 
