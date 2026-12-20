@@ -5,7 +5,7 @@ deciders: Larissa (Tech Lead), Diego (Plataforma), Bruno (Pedidos), Sofia (Segur
 tracker: docs/TRACKER.md
 ---
 
-# ADR-003: Retry com backoff exponencial (5 tentativas) e DLQ em tabela separada
+# ADR-003: Retry com backoff exponencial (5 retentativas) e DLQ em tabela separada
 
 ## Contexto e Problema
 
@@ -25,11 +25,11 @@ Quantas vezes, com que intervalo, e o que fazer com eventos que esgotaram as ten
 - **ADR-003-ALT-01** 3 tentativas, mais agressivo.
 - **ADR-003-ALT-02** Retry indefinido com backoff.
 - **ADR-003-ALT-03** Marcar como `failed` na própria outbox em vez de tabela separada.
-- 5 tentativas + DLQ separada (escolhida).
+- Envio inicial + 5 retentativas + DLQ separada (escolhida).
 
 ## Decisão
 
-**ADR-003** **Backoff exponencial com 5 tentativas**, intervalos **1 min, 5 min, 30 min, 2 h, 12 h** (≈15 h entre a primeira falha e a última tentativa). Esgotadas as tentativas, o evento vai para a tabela **`webhook_dead_letter`** com payload, motivo da falha e timestamp.
+**ADR-003** **Backoff exponencial com 5 retentativas após o envio inicial** (6 envios no total), intervalos **1 min, 5 min, 30 min, 2 h, 12 h** (≈15 h entre a primeira falha e a última tentativa). A reunião falou em "5 tentativas"; só com 5 retentativas os 5 intervalos se aplicam e a janela chega a ~15 h. Esgotadas as tentativas, o evento vai para a tabela **`webhook_dead_letter`** com payload, motivo da falha e timestamp.
 
 - **ADR-003-DEC-01** Reprocessamento manual via `POST /admin/webhooks/dead-letter/:id/replay`, que devolve o evento à outbox como pendente.
 - **ADR-003-DEC-02** O replay exige role **ADMIN** e registra em log quem o executou, para auditoria.

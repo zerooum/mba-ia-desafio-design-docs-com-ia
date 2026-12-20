@@ -11,7 +11,7 @@ tracker: docs/TRACKER.md
 
 ## Resumo executivo (TL;DR)
 
-Clientes B2B hoje descobrem mudanças nos pedidos consultando a nossa API repetidamente, o que é lento e caro para eles, e um deles condiciona a permanência a uma solução até o fim do trimestre. Propomos **notificar ativamente o cliente, em menos de 10 segundos, sempre que um pedido dele mudar de status**, por meio de webhooks que ele mesmo cadastra e configura.
+Clientes B2B hoje descobrem mudanças nos pedidos consultando a nossa API repetidamente, o que é lento e caro para eles, e um deles condiciona a permanência a uma solução no prazo (a data-alvo ainda será confirmada com o cliente). Propomos **notificar ativamente o cliente, em menos de 10 segundos, sempre que um pedido dele mudar de status**, por meio de webhooks que ele mesmo cadastra e configura.
 
 A proposta se apoia em quatro escolhas:
 
@@ -54,7 +54,7 @@ Tudo sem infraestrutura nova, seguindo os padrões que o time já usa, com estim
 
 ### Resiliência a falhas do cliente
 
-- **RFC-PROP-06** Envios que falham são retentados com intervalos crescentes, em até **5 tentativas ao longo de ~15 horas**. Esgotadas as tentativas, o evento sai da fila ativa e fica guardado, com o motivo da falha, para investigação e **reenvio manual por um administrador**, com registro de quem o fez. ([ADR-003](adrs/ADR-003-retry-backoff-exponencial-e-dlq.md))
+- **RFC-PROP-06** Envios que falham são retentados com intervalos crescentes, em até **5 retentativas após o envio inicial, ao longo de ~15 horas**. Esgotadas as tentativas, o evento sai da fila ativa e fica guardado, com o motivo da falha, para investigação e **reenvio manual por um administrador**, com registro de quem o fez. ([ADR-003](adrs/ADR-003-retry-backoff-exponencial-e-dlq.md))
 - **RFC-PROP-07** A garantia de entrega é **pelo menos uma vez** (*at-least-once*): o cliente pode receber um mesmo evento mais de uma vez e usa um identificador único por evento para descartar duplicatas. Esse comportamento será documentado com destaque no portal do desenvolvedor. ([ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md))
 
 ### Segurança
@@ -64,7 +64,7 @@ Tudo sem infraestrutura nova, seguindo os padrões que o time já usa, com estim
 
 ### Autoatendimento do cliente
 
-- **RFC-PROP-10** O cliente gerencia os próprios webhooks pela nossa API (cadastrar, editar, remover e listar) e consulta o histórico das entregas feitas, com sucesso ou falha.
+- **RFC-PROP-10** O cliente gerencia os próprios webhooks pela nossa API (cadastrar, editar, remover e listar) e consulta o histórico das entregas feitas, com sucesso ou falha. O cliente dono do webhook não vem do token de autenticação (que representa o operador): é informado no corpo da requisição no cadastro e no caminho da URL na listagem.
 
 ### Encaixe no sistema atual
 
@@ -97,7 +97,6 @@ Todas discutidas e descartadas na reunião técnica.
 - **RFC-Q-03** **Escalar para mais de um processo de entrega.** Hoje a ordem por pedido depende de haver um único processo; como manter a ordem ao escalar (particionar por pedido ou travar por pedido) ficou para o futuro.
 - **RFC-Q-04** **Retenção dos eventos já entregues.** Foi citado arquivamento após "uns 30 dias", mas o tema ficou fora do escopo desta feature e não há política definida.
 - **RFC-Q-05** **Permissões do cadastro de webhooks.** Nesta fase, qualquer usuário autenticado pode gerenciar webhooks; endurecer essa regra ficou para mais adiante.
-- **RFC-Q-06** **Como o cliente dono do webhook é identificado na API.** Ficou decidido que ele não vem do token de autenticação (que representa o operador), mas não se fechou a forma de informá-lo na requisição.
 
 ## Impacto e riscos
 
@@ -112,7 +111,7 @@ Todas discutidas e descartadas na reunião técnica.
 
 | ID | Risco | Mitigação / resposta |
 |---|---|---|
-| **RFC-RSC-01** | Prazo: a Atlas quer a funcionalidade até o fim de novembro e indicou que pode migrar para um concorrente. | Escopo enxuto (sem painel, sem e-mail), reuso dos padrões existentes e prazo confirmado com o cliente. |
+| **RFC-RSC-01** | Prazo: a Atlas citou "fim do trimestre" e depois "fim de novembro", e indicou que pode migrar para um concorrente; a data-alvo ainda será confirmada com o cliente. | Escopo enxuto (sem painel, sem e-mail), reuso dos padrões existentes e prazo confirmado com o cliente. |
 | **RFC-RSC-02** | Clientes que não deduplicam podem processar o mesmo evento duas vezes. | Identificador único por evento e documentação em destaque no portal. |
 | **RFC-RSC-03** | Vazamento da chave de assinatura por parte de um cliente. | Chave exclusiva por endpoint (impacto isolado) e troca de chave com convivência de 24 h. |
 | **RFC-RSC-04** | Guardar as chaves dos clientes em nossa base aumenta a superfície de ataque. | Revisão de segurança dedicada da geração e do armazenamento das chaves antes do deploy. |
@@ -126,7 +125,7 @@ Todas discutidas e descartadas na reunião técnica.
 |---|---|
 | [ADR-001](adrs/ADR-001-outbox-no-mysql.md) | Padrão outbox no banco existente, atômico com a mudança de status |
 | [ADR-002](adrs/ADR-002-worker-separado-em-polling.md) | Processo de entrega separado, verificando pendências a cada 2 s |
-| [ADR-003](adrs/ADR-003-retry-backoff-exponencial-e-dlq.md) | Retentativas com backoff exponencial (5 tentativas) e área de eventos falhos com reenvio manual |
+| [ADR-003](adrs/ADR-003-retry-backoff-exponencial-e-dlq.md) | Retentativas com backoff exponencial (envio inicial + 5 retentativas) e área de eventos falhos com reenvio manual |
 | [ADR-004](adrs/ADR-004-assinatura-hmac-sha256-por-endpoint.md) | Assinatura HMAC-SHA256 com chave por endpoint e rotação com convivência de 24 h |
 | [ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md) | Entrega *at-least-once* com identificador de evento para deduplicação |
 | [ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes.md) | Reuso máximo dos padrões existentes do projeto |

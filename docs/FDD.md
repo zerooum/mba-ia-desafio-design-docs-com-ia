@@ -99,6 +99,7 @@ model Webhook {
   previousSecretEncrypted String?   @db.VarChar(512)
   previousSecretExpiresAt DateTime?
   active                  Boolean   @default(true)
+  deletedAt               DateTime? // soft delete (FDD-DADOS-08)
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 
@@ -127,7 +128,7 @@ model WebhookOutbox {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
-  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  webhook Webhook @relation(fields: [webhookId], references: [id])
 
   @@unique([eventId, webhookId])
   @@index([status, nextAttemptAt])
@@ -150,7 +151,7 @@ model WebhookDelivery {
   errorCode      String?               @db.VarChar(64)
   attemptedAt    DateTime              @default(now())
 
-  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  webhook Webhook @relation(fields: [webhookId], references: [id])
 
   @@index([webhookId, attemptedAt])
   @@index([eventId])
@@ -174,7 +175,7 @@ model WebhookDeadLetter {
   replayedById   String?   @db.Char(36)
   replayOutboxId String?   @db.Char(36)
 
-  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  webhook Webhook @relation(fields: [webhookId], references: [id])
 
   @@index([webhookId, failedAt])
   @@index([replayedAt])
@@ -191,8 +192,9 @@ E, no model `Customer` existente, adicionar a relação inversa `webhooks Webhoo
 - **FDD-DADOS-03** Status da outbox: `PENDING`, `PROCESSING`, `FAILED` (falha temporária aguardando retry), `DELIVERED`. Índices em `(status, next_attempt_at)` e `created_at` sustentam a leitura do worker. Eventos que esgotam as tentativas **saem** da outbox e vão para `webhook_dead_letter`.
 - **FDD-DADOS-04** `payload` é armazenado como **texto JSON serializado** (snapshot), não como coluna `JSON`. O MySQL normaliza a ordem das chaves em colunas `JSON`; com texto, o corpo enviado, o tamanho medido e o corpo reenviado em retry/replay são byte a byte iguais.
 - **FDD-DADOS-05** `webhook_deliveries` registra **cada tentativa** (sucesso ou falha) com payload enviado, status HTTP, corpo da resposta truncado em 2 KB, duração e código de erro. Alimenta `GET /webhooks/:id/deliveries`.
-- **FDD-DADOS-06** Secrets são guardadas **cifradas** (AES-256-GCM, `node:crypto`) com a chave `WEBHOOK_SECRET_ENCRYPTION_KEY`. Hash não serve: o worker precisa da secret em claro para calcular o HMAC. Formato armazenado: `base64(iv).base64(authTag).base64(ciphertext)`. Ponto submetido à revisão de segurança.
+- **FDD-DADOS-06** A secret fica na própria configuração do webhook, junto de URL, `customer_id` e estado ativo. Hash não serve: o worker precisa da secret em claro para calcular o HMAC. A forma de proteção em repouso não foi decidida na reunião; a proposta deste FDD (cifra AES-256-GCM com `node:crypto` e chave `WEBHOOK_SECRET_ENCRYPTION_KEY`, formato `base64(iv).base64(authTag).base64(ciphertext)`) depende da revisão de segurança (FDD-Q-06).
 - **FDD-DADOS-07** `webhook_outbox.order_id` **não** tem FK para `orders`: `DELETE /orders/:id` é permitido em `CANCELLED`, e um cascade apagaria eventos de cancelamento ainda não entregues. O snapshot torna o pedido desnecessário para o envio.
+- **FDD-DADOS-08** Webhooks não são apagados fisicamente: `DELETE` faz **soft delete** (`deletedAt = now`, `active = false`). Outbox, histórico de entregas e DLQ do webhook são preservados como evidência para debug e reprocessamento; por isso as relações não usam `onDelete: Cascade`.
 
 ## 5. Fluxos detalhados
 
@@ -272,7 +274,7 @@ flowchart TD
     A[tick a cada 2 s] --> B[SELECT outbox<br/>status IN PENDING,FAILED<br/>AND next_attempt_at <= now<br/>ORDER BY created_at LIMIT batch]
     B -->|vazio| A
     B --> C[UPDATE status=PROCESSING, locked_at=now<br/>WHERE id IN ... AND status IN PENDING,FAILED]
-    C --> D[agrupa por order_id<br/>grupos em paralelo, até CONCURRENCY<br/>eventos do mesmo pedido em sequência]
+    C --> D[processa o batch em sequência<br/>na ordem de created_at]
     D --> E{webhook ativo?<br/>secret presente?<br/>payload <= 64 KB?}
     E -->|não| DLQ[move para DLQ<br/>sem retry]
     E -->|sim| F[assina corpo HMAC-SHA256<br/>monta headers]
@@ -289,7 +291,7 @@ flowchart TD
 - **FDD-FLX-05** Loop com `setTimeout` encadeado (não `setInterval`): o próximo tick só é agendado 2 s após o fim do anterior, evitando sobreposição de ticks.
 - **FDD-FLX-06** Leitura: `findMany` com `status IN (PENDING, FAILED)`, `nextAttemptAt <= now`, `orderBy createdAt asc`, `take = WEBHOOK_WORKER_BATCH_SIZE` (padrão 20, "batch pequeno").
 - **FDD-FLX-07** Claim: `updateMany` para `PROCESSING` + `lockedAt = now`, condicionado ao status ainda ser `PENDING`/`FAILED`. Com single-worker é uma salvaguarda, não um mecanismo de concorrência.
-- **FDD-FLX-08** Ordenação por pedido: o batch é agrupado por `orderId`; eventos de um mesmo pedido são enviados **em sequência** na ordem de `createdAt`, e grupos de pedidos diferentes rodam em paralelo até `WEBHOOK_WORKER_CONCURRENCY` (padrão 10). Assim um cliente lento (até 10 s) não segura o batch inteiro e a ordem por `order_id` se mantém no caminho feliz.
+- **FDD-FLX-08** Ordenação: o worker único processa o batch **em sequência**, na ordem de `createdAt`, uma chamada por vez. Isso dá a ordem por `order_id` no caminho feliz, sem particionamento. Consequência aceita: um cliente lento (até 10 s por chamada) atrasa os eventos seguintes do batch. Paralelismo por pedido dentro do worker fica como questão em aberto (FDD-Q-07).
 - **FDD-FLX-09** Pré-checagens sem chamada HTTP, que levam direto à DLQ (falhas não retentáveis): webhook inativo (`WEBHOOK_INACTIVE`), secret ausente/ilegível (`WEBHOOK_SECRET_REQUIRED`), payload > 65 536 bytes (`WEBHOOK_PAYLOAD_TOO_LARGE`).
 - **FDD-FLX-10** Envio: `fetch(url, { method: 'POST', body: payload, headers, redirect: 'manual', signal: AbortSignal.timeout(10_000) })`. Headers na seção 6.8. A assinatura é calculada **a cada tentativa** com a secret vigente (permite rotação no meio de retries); o corpo é sempre o mesmo.
 - **FDD-FLX-11** Sucesso = status HTTP 2xx. Em uma única transação: outbox → `DELIVERED`, `deliveredAt`, `attempts + 1`, `lockedAt = null`; insere `webhook_deliveries` com `SUCCESS`.
@@ -298,7 +300,7 @@ flowchart TD
 ### 5.3 Retry
 
 - **FDD-FLX-13** Falha retentável = timeout (`WEBHOOK_DELIVERY_TIMEOUT`), erro de rede/TLS/DNS (`WEBHOOK_DELIVERY_NETWORK_ERROR`) ou resposta não-2xx, incluindo 3xx não seguidos (`WEBHOOK_DELIVERY_HTTP_ERROR`). Não há distinção entre 4xx e 5xx nesta fase: todas retentam.
-- **FDD-FLX-14** Agenda: `attempts` conta chamadas HTTP já feitas. Após a falha da chamada nº `n` (1 ≤ n ≤ 5), `status = FAILED` e `nextAttemptAt = now + BACKOFF[n-1]`, com `BACKOFF = [1 min, 5 min, 30 min, 2 h, 12 h]`. Ou seja: **1 tentativa inicial + 5 retentativas = 6 chamadas**, ~14,6 h entre a primeira falha e a última tentativa. (Interpretação registrada em FDD-Q-01.)
+- **FDD-FLX-14** Agenda: `attempts` conta chamadas HTTP já feitas. Após a falha da chamada nº `n` (1 ≤ n ≤ 5), `status = FAILED` e `nextAttemptAt = now + BACKOFF[n-1]`, com `BACKOFF = [1 min, 5 min, 30 min, 2 h, 12 h]`. Ou seja: **1 tentativa inicial + 5 retentativas = 6 chamadas**, ~14,6 h entre a primeira falha e a última tentativa. (Decidido em FDD-Q-01.)
 - **FDD-FLX-15** Cada tentativa (sucesso ou falha) grava uma linha em `webhook_deliveries` e atualiza `lastError` na outbox, na mesma transação da mudança de status da linha.
 
 | Chamada | Quando ocorre (relativo à 1ª falha) | Se falhar |
@@ -318,7 +320,7 @@ flowchart TD
 
 ### 5.5 Rotação de secret
 
-- **FDD-FLX-19** `POST /webhooks/:id/secret/rotate`: gera nova secret (32 bytes aleatórios de `crypto.randomBytes`, hex), move a atual para `previousSecretEncrypted`, define `previousSecretExpiresAt = now + 24 h` e devolve a nova secret **uma única vez**. Enquanto `previousSecretExpiresAt > now`, o worker envia **duas** assinaturas em `X-Signature` (atual e anterior); depois, só a atual. Uma nova rotação durante o grace period é recusada (`WEBHOOK_SECRET_ROTATION_IN_PROGRESS`) para não invalidar antes da hora a secret que o cliente ainda usa.
+- **FDD-FLX-19** `POST /webhooks/:id/secret/rotate`: gera nova secret (32 bytes aleatórios de `crypto.randomBytes`, hex), move a atual para `previousSecretEncrypted`, define `previousSecretExpiresAt = now + 24 h` e devolve a nova secret **uma única vez**. Enquanto `previousSecretExpiresAt > now`, o worker envia **duas** assinaturas em `X-Signature` (atual e anterior); depois, só a atual. O comportamento de uma nova rotação durante o grace period não foi definido na reunião (FDD-Q-08).
 
 ## 6. Contratos públicos
 
@@ -327,7 +329,7 @@ Convenções herdadas da API atual: prefixo `/api/v1` (montado em `src/app.ts`),
 | ID | Método e rota | Autorização | Sucesso |
 |---|---|---|---|
 | FDD-CONTRATO-01 | `POST /api/v1/webhooks` | autenticado | 201 |
-| FDD-CONTRATO-02 | `GET /api/v1/webhooks?customerId=` | autenticado | 200 |
+| FDD-CONTRATO-02 | `GET /api/v1/customers/:customerId/webhooks` | autenticado | 200 |
 | FDD-CONTRATO-03 | `GET /api/v1/webhooks/:id` | autenticado | 200 |
 | FDD-CONTRATO-04 | `PATCH /api/v1/webhooks/:id` | autenticado | 200 |
 | FDD-CONTRATO-05 | `DELETE /api/v1/webhooks/:id` | autenticado | 204 |
@@ -393,7 +395,7 @@ Status: `201`; `400 VALIDATION_ERROR` (schema); `400 WEBHOOK_INVALID_URL` (não-
 ### 6.2 FDD-CONTRATO-02 — Listar webhooks de um customer
 
 ```http
-GET /api/v1/webhooks?customerId=3b1f6c2e-9a4d-4e1b-8c55-0d9a7f2e6b10&page=1&pageSize=20
+GET /api/v1/customers/3b1f6c2e-9a4d-4e1b-8c55-0d9a7f2e6b10/webhooks?page=1&pageSize=20
 Authorization: Bearer eyJhbGciOi...
 ```
 
@@ -417,7 +419,9 @@ Response `200 OK` (secret nunca é listada):
 }
 ```
 
-Status: `200`; `400 VALIDATION_ERROR` (`customerId` ausente/inválido); `401`.
+`customerId` vai **no path** (não vem do JWT). Webhooks removidos (soft delete) não são listados.
+
+Status: `200`; `400 VALIDATION_ERROR` (`customerId` inválido); `401`; `404 NOT_FOUND` (customer inexistente).
 
 ### 6.3 FDD-CONTRATO-03 — Detalhar webhook
 
@@ -441,7 +445,7 @@ Status: `200`; `400 VALIDATION_ERROR` (body vazio ou inválido); `400 WEBHOOK_IN
 
 ### 6.5 FDD-CONTRATO-05 — Remover webhook
 
-`DELETE /api/v1/webhooks/:id` → `204 No Content`. Remoção física com cascade: eventos pendentes na outbox, histórico de entregas e itens de DLQ desse webhook são apagados (o cliente pediu explicitamente para não receber mais). Para pausar sem perder histórico, usar `PATCH { "active": false }`.
+`DELETE /api/v1/webhooks/:id` → `204 No Content`. **Soft delete** (FDD-DADOS-08): marca `deletedAt` e `active = false`; nada é apagado. Eventos ainda pendentes na outbox caem na pré-checagem do worker e vão para a DLQ com `WEBHOOK_INACTIVE` (FDD-FLX-09), preservando a evidência. A partir daí o webhook some da listagem e `GET`, `PATCH`, `deliveries` e `rotate` respondem `404 WEBHOOK_NOT_FOUND`. Para pausar de forma reversível, usar `PATCH { "active": false }`.
 
 Status: `204`; `401`; `404 WEBHOOK_NOT_FOUND`.
 
@@ -462,7 +466,7 @@ Response `200 OK`:
 }
 ```
 
-Status: `200`; `401`; `404 WEBHOOK_NOT_FOUND`; `409 WEBHOOK_INACTIVE`; `409 WEBHOOK_SECRET_ROTATION_IN_PROGRESS`.
+Status: `200`; `401`; `404 WEBHOOK_NOT_FOUND`; `409 WEBHOOK_INACTIVE`.
 
 ### 6.7 FDD-CONTRATO-07 — Histórico de entregas
 
@@ -628,7 +632,6 @@ Erros HTTP são subclasses de `AppError` em `src/modules/webhooks/webhook.errors
 | FDD-ERRO-02 | `WEBHOOK_INVALID_URL` | 400 | API | URL não usa `https:` (create/patch) | — | `WebhookInvalidUrlError extends BadRequestError`, lançado no service |
 | FDD-ERRO-03 | `WEBHOOK_SECRET_REQUIRED` | — | Worker | Webhook sem secret ou secret que não decifra | Não → DLQ | Pré-checagem do worker; log `error` (indica corrupção ou chave de cifra errada) |
 | FDD-ERRO-04 | `WEBHOOK_INACTIVE` | 409 / — | API e Worker | API: rotação ou replay em webhook inativo. Worker: evento pendente de webhook desativado | Não → DLQ (worker) | `WebhookInactiveError extends ConflictError` |
-| FDD-ERRO-05 | `WEBHOOK_SECRET_ROTATION_IN_PROGRESS` | 409 | API | Rotação pedida com secret anterior ainda no grace period de 24 h | — | `WebhookSecretRotationInProgressError extends ConflictError`, `details: { previousSecretExpiresAt }` |
 | FDD-ERRO-06 | `WEBHOOK_DEAD_LETTER_NOT_FOUND` | 404 | API (admin) | `:id` de DLQ inexistente | — | `WebhookDeadLetterNotFoundError extends AppError` |
 | FDD-ERRO-07 | `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED` | 409 | API (admin) | Item da DLQ já reprocessado (`replayedAt` preenchido) | — | `WebhookDeadLetterAlreadyReplayedError extends ConflictError` |
 | FDD-ERRO-08 | `WEBHOOK_PAYLOAD_TOO_LARGE` | — | Worker | Corpo serializado > 65 536 bytes | Não → DLQ | Pré-checagem; não envia nem trunca |
@@ -658,7 +661,7 @@ Exemplo de resposta:
 - **FDD-RES-02 Retries e backoff:** exponencial fixo `1m, 5m, 30m, 2h, 12h` (seção 5.3), persistido em `next_attempt_at`: sobrevive a reinícios do worker. Sem jitter: com um único worker e intervalos longos não há efeito manada relevante.
 - **FDD-RES-03 Fallback:** esgotadas as tentativas, DLQ + replay manual auditado por `ADMIN`. Não há fallback automático (e-mail está fora de escopo). O cliente pode recuperar o estado atual por `GET /api/v1/orders/:id`.
 - **FDD-RES-04 Isolamento da transação de pedidos:** nenhuma chamada HTTP no caminho de `changeStatus`; o custo adicional é 1 `SELECT` em `webhooks` (índice `customer_id, active`) e no máximo 1 `INSERT` multi-linha.
-- **FDD-RES-05 Isolamento entre clientes no worker:** paralelismo por `order_id` (FDD-FLX-08) limita o impacto de um cliente lento ao grupo dele; o pior caso do tick é `ceil(grupos / CONCURRENCY) × 10 s`.
+- **FDD-RES-05 Cliente lento no worker:** com processamento sequencial (FDD-FLX-08), o pior caso de um tick é `BATCH_SIZE × 10 s`; um cliente lento atrasa os eventos dos demais naquele tick. Limitação conhecida do single-worker, acompanhada por `webhook.delivery.duration_ms` e `webhook.outbox.oldest_pending_age_ms` (seção 9.2); evolução em FDD-Q-07.
 - **FDD-RES-06 Tolerância a queda do worker:** estado completo no banco. Na partida, linhas `PROCESSING` voltam para `PENDING` (FDD-FLX-12). Encerramento gracioso em `SIGINT`/`SIGTERM`: para de agendar ticks, aguarda o batch em andamento (até 15 s) e chama `prisma.$disconnect()`.
 - **FDD-RES-07 Falha de banco no worker:** erro em qualquer passo do tick é logado (`webhook_worker_tick_failed`) e o loop segue no próximo tick; o worker não encerra por erro transitório.
 - **FDD-RES-08 Redirect e TLS:** `redirect: 'manual'` impede que um 3xx leve o envio para outra URL (inclusive `http:`); validação de certificado TLS padrão do Node, sem opção de desligar.
@@ -670,9 +673,8 @@ Configuração (`src/config/env.ts`):
 |---|---|---|
 | `WEBHOOK_WORKER_POLL_INTERVAL_MS` | `2000` | Intervalo entre ticks |
 | `WEBHOOK_WORKER_BATCH_SIZE` | `20` | Linhas por tick |
-| `WEBHOOK_WORKER_CONCURRENCY` | `10` | Grupos de pedido em paralelo |
 | `WEBHOOK_HTTP_TIMEOUT_MS` | `10000` | Timeout por chamada |
-| `WEBHOOK_SECRET_ENCRYPTION_KEY` | — (obrigatória) | 32 bytes em base64 para AES-256-GCM |
+| `WEBHOOK_SECRET_ENCRYPTION_KEY` | — (obrigatória se FDD-Q-06 confirmar a cifra) | 32 bytes em base64 para AES-256-GCM |
 
 ## 9. Observabilidade
 
@@ -717,7 +719,7 @@ Arquivos novos ficam em `src/modules/webhooks/`, seguindo o padrão dos demais m
 
 ```
 src/modules/webhooks/
-├── webhook.routes.ts          # buildWebhookRouter + buildAdminWebhookRouter
+├── webhook.routes.ts          # buildWebhookRouter + buildCustomerWebhookRouter + buildAdminWebhookRouter
 ├── webhook.controller.ts      # handlers no padrão try/next(err)
 ├── webhook.service.ts         # CRUD, rotação, replay, validação de HTTPS
 ├── webhook.repository.ts      # acesso Prisma a webhooks/deliveries/dead_letter
@@ -744,7 +746,7 @@ Pontos de integração com o código existente:
         const refreshed = await tx.order.findUnique({ /* inalterado */ });
   ```
 
-- **FDD-INT-02 `src/shared/errors/app-error.ts` e `src/shared/errors/http-errors.ts` — reuso das classes de erro.** `webhook.errors.ts` estende `AppError` (para 404 com código próprio, já que `NotFoundError` fixa `NOT_FOUND`), `BadRequestError` (`WEBHOOK_INVALID_URL`) e `ConflictError` (`WEBHOOK_INACTIVE`, `WEBHOOK_SECRET_ROTATION_IN_PROGRESS`, `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED`), que já aceitam `code` e `details` no construtor, como faz `InvalidStatusTransitionError`. `NotFoundError('Customer')` é reutilizado sem alteração. Nenhuma mudança nesses arquivos.
+- **FDD-INT-02 `src/shared/errors/app-error.ts` e `src/shared/errors/http-errors.ts` — reuso das classes de erro.** `webhook.errors.ts` estende `AppError` (para 404 com código próprio, já que `NotFoundError` fixa `NOT_FOUND`), `BadRequestError` (`WEBHOOK_INVALID_URL`) e `ConflictError` (`WEBHOOK_INACTIVE`, `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED`), que já aceitam `code` e `details` no construtor, como faz `InvalidStatusTransitionError`. `NotFoundError('Customer')` é reutilizado sem alteração. Nenhuma mudança nesses arquivos.
 
   ```ts
   import { AppError, BadRequestError, ConflictError } from '../../shared/errors/index.js';
@@ -759,11 +761,11 @@ Pontos de integração com o código existente:
 
 - **FDD-INT-03 `src/middlewares/error.middleware.ts` — tratamento de erros HTTP sem alteração.** Como os erros do módulo são `instanceof AppError`, o middleware já devolve `statusCode` e `{ error: { code, message, details } }`; `ZodError` e erros conhecidos do Prisma (P2002, P2025) também já são tratados. O worker não tem Express: captura erros no próprio `webhook.processor.ts` e loga com Pino.
 
-- **FDD-INT-04 `src/middlewares/auth.middleware.ts` — `authenticate` e `requireRole`.** `buildWebhookRouter` faz `router.use(authenticate)` (qualquer role autenticada). `buildAdminWebhookRouter` faz `router.use(authenticate, requireRole('ADMIN'))`. O controller de replay usa `req.user.id` (preenchido por `authenticate`) como `replayedById` e no log de auditoria.
+- **FDD-INT-04 `src/middlewares/auth.middleware.ts` — `authenticate` e `requireRole`.** `buildWebhookRouter` e `buildCustomerWebhookRouter` fazem `router.use(authenticate)` (qualquer role autenticada). `buildAdminWebhookRouter` faz `router.use(authenticate, requireRole('ADMIN'))`. O controller de replay usa `req.user.id` (preenchido por `authenticate`) como `replayedById` e no log de auditoria.
 
 - **FDD-INT-05 `src/middlewares/validate.middleware.ts` — validação Zod.** Rotas usam `validate({ params, query, body })` com os schemas de `webhook.schemas.ts`, como em `order.routes.ts`. Falhas de schema saem como `VALIDATION_ERROR`; a regra "URL tem que ser HTTPS" fica no service para produzir `WEBHOOK_INVALID_URL`.
 
-- **FDD-INT-06 `src/app.ts` e `src/routes/index.ts` — composição.** Em `buildControllers`, instanciar `WebhookRepository(prisma)`, `WebhookService(repository, prisma)` e `WebhookController(service)` e devolvê-lo como `webhooks`. Em `routes/index.ts`, adicionar `webhooks: WebhookController` ao tipo `Controllers` e montar `router.use('/webhooks', buildWebhookRouter(controllers.webhooks))` e `router.use('/admin/webhooks', buildAdminWebhookRouter(controllers.webhooks))`, ficando sob o prefixo `/api/v1` já aplicado em `buildApp`.
+- **FDD-INT-06 `src/app.ts` e `src/routes/index.ts` — composição.** Em `buildControllers`, instanciar `WebhookRepository(prisma)`, `WebhookService(repository, prisma)` e `WebhookController(service)` e devolvê-lo como `webhooks`. Em `routes/index.ts`, adicionar `webhooks: WebhookController` ao tipo `Controllers` e montar `router.use('/webhooks', buildWebhookRouter(controllers.webhooks))`, `router.use('/customers/:customerId/webhooks', buildCustomerWebhookRouter(controllers.webhooks))` (com `Router({ mergeParams: true })` para ler `:customerId`; as rotas atuais de `customer.routes.ts` não casam com `/:id/webhooks` e seguem inalteradas) e `router.use('/admin/webhooks', buildAdminWebhookRouter(controllers.webhooks))`, ficando sob o prefixo `/api/v1` já aplicado em `buildApp`.
 
 - **FDD-INT-07 `src/server.ts` e `src/config/database.ts` — nova entry-point `src/worker.ts`.** `src/worker.ts` replica a estrutura de `server.ts`: `bootstrap()` assíncrono, `logger.fatal` + `process.exit(1)` em falha de bootstrap, handlers de `SIGINT`/`SIGTERM` com `prisma.$disconnect()`. Usa o `prisma` exportado por `src/config/database.ts`: por ser outro processo Node, é uma instância própria de `PrismaClient` com a mesma `DATABASE_URL`. Não sobe servidor HTTP.
 
@@ -805,19 +807,20 @@ Testes com Vitest + Supertest, como em `tests/orders.test.ts`. O worker é testa
 - **FDD-CA-10** Payload > 64 KB, webhook inativo ou secret ausente vão direto para a DLQ com o código correspondente, sem chamada HTTP.
 - **FDD-CA-11** Replay por `ADMIN` retorna 202, cria outbox `PENDING` com o mesmo `eventId` e payload, e preenche `replayedAt`/`replayedById`; segundo replay do mesmo item retorna `409 WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED`; `OPERATOR` recebe `403 FORBIDDEN`.
 - **FDD-CA-12** `POST /webhooks` com URL `http://` retorna `400 WEBHOOK_INVALID_URL`; com `secret` no body retorna `400 VALIDATION_ERROR`; a resposta 201 traz a secret, e `GET` nunca a traz.
-- **FDD-CA-13** Rotação durante grace period retorna `409 WEBHOOK_SECRET_ROTATION_IN_PROGRESS`.
+- **FDD-CA-13** Rotação devolve a nova secret uma única vez e define `previousSecretExpiresAt = now + 24 h`; até esse instante o header traz as duas assinaturas, depois só a nova.
 - **FDD-CA-14** `GET /webhooks/:id/deliveries` retorna as tentativas mais recentes primeiro, `pageSize` padrão 100, com `result`, `responseStatus`, `responseBody`, `durationMs` e `requestPayload`.
 - **FDD-CA-15** Dois eventos do mesmo pedido no mesmo batch chegam ao cliente na ordem de `createdAt`.
 - **FDD-CA-16** Linha deixada em `PROCESSING` volta para `PENDING` na partida do worker e é entregue no tick seguinte.
 - **FDD-CA-17** Nenhum log emitido nos testes contém a secret em claro.
 - **FDD-CA-18** `npm run lint` e `npm test` passam; `package.json` não ganha dependências de runtime.
+- **FDD-CA-19** `DELETE /webhooks/:id` responde 204, o webhook some de `GET /customers/:customerId/webhooks` e passa a responder 404, enquanto suas linhas em `webhook_deliveries` e `webhook_dead_letter` continuam no banco; evento pendente dele vai para a DLQ com `WEBHOOK_INACTIVE`.
 
 ## 13. Riscos e mitigação
 
 | ID | Risco | Probabilidade / impacto | Mitigação |
 |---|---|---|---|
 | **FDD-RSC-01** | Transação de `changeStatus` fica mais longa (SELECT + INSERT extras) e se aproxima do timeout padrão de transação interativa do Prisma. | Baixa / médio | Índice `(customer_id, active)`, `createMany` único, nenhuma I/O externa. Medir duração do `PATCH` antes/depois; se necessário, passar `timeout` explícito ao `$transaction`. |
-| **FDD-RSC-02** | Cliente lento (10 s por chamada) atrasa outros clientes no single-worker. | Média / médio | Paralelismo por `order_id` (FDD-FLX-08), métrica de `duration_ms` e `oldest_pending_age_ms` com alerta. |
+| **FDD-RSC-02** | Cliente lento (10 s por chamada) atrasa outros clientes no single-worker sequencial. | Média / médio | Batch pequeno, métricas de `duration_ms` e `oldest_pending_age_ms` com alerta; paralelismo por pedido avaliado em FDD-Q-07. |
 | **FDD-RSC-03** | Duas instâncias do worker em execução por erro de deploy: envios duplicados e ordem quebrada. | Baixa / médio | Deploy com réplica única documentado (FDD-DEP-05); claim condicional ao status reduz duplicidade; at-least-once já prevê duplicatas. |
 | **FDD-RSC-04** | Vazamento da chave `WEBHOOK_SECRET_ENCRYPTION_KEY` expõe todas as secrets. | Baixa / alto | Chave só em variável de ambiente do runtime, fora do repositório; revisão de segurança; rotação da chave fica como evolução. |
 | **FDD-RSC-05** | Secret aparece em log. | Média / alto | Redaction no Pino (FDD-OBS-09), secret exibida só em create/rotate, CA-17. |
@@ -828,11 +831,14 @@ Testes com Vitest + Supertest, como em `tests/orders.test.ts`. O worker é testa
 
 ## 14. Questões em aberto
 
-- **FDD-Q-01 Contagem de tentativas.** "5 tentativas" com intervalos 1m/5m/30m/2h/12h só soma ~15 h se os 5 intervalos separarem 6 chamadas. Este FDD implementa **1 inicial + 5 retentativas**. Confirmar com Diego/Larissa; mudar para 5 chamadas no total é trocar uma constante.
+- **FDD-Q-01 Contagem de tentativas (resolvida).** "5 tentativas" com intervalos 1m/5m/30m/2h/12h só soma ~15 h se os 5 intervalos separarem 6 chamadas. Decidido: **1 inicial + 5 retentativas**, alinhado em PRD, RFC e ADR-003.
 - **FDD-Q-02 Ordem durante retries.** Com o evento A de um pedido em `FAILED` aguardando retry, o evento B do mesmo pedido pode ser entregue antes. Bloquear B atrás de A (head-of-line) seguraria eventos por até ~15 h. Proposta: não bloquear e orientar o cliente a reconciliar por `from_status`/`to_status`/`timestamp`. Precisa de validação com produto.
 - **FDD-Q-03 `X-Timestamp` fora da assinatura.** A decisão é assinar só o corpo; um atacante que capture uma requisição pode reenviá-la com outro `X-Timestamp`. Avaliar na revisão de segurança assinar `timestamp + "." + corpo`.
 - **FDD-Q-04 SSRF.** A validação atual exige só `https`. Um cadastro apontando para host interno faria o worker chamar a rede interna. Avaliar na revisão de segurança bloquear IPs privados/loopback na resolução DNS.
-- **FDD-Q-05 Dono do webhook.** `customerId` vem no body/query e qualquer usuário autenticado gerencia webhooks de qualquer customer. Vínculo usuário ↔ customer e endurecimento de permissões ficam para depois.
+- **FDD-Q-05 Dono do webhook.** `customerId` vem no body (cadastro) ou no path (listagem) e qualquer usuário autenticado gerencia webhooks de qualquer customer. Vínculo usuário ↔ customer e endurecimento de permissões ficam para depois.
+- **FDD-Q-06 Proteção da secret em repouso.** A reunião decidiu secret por endpoint e pediu revisão de segurança da geração de secret, mas não definiu como guardá-la. Proposta: cifra AES-256-GCM (FDD-DADOS-06). Decidir na revisão de segurança.
+- **FDD-Q-07 Paralelismo por pedido no worker.** O processamento sequencial deixa um cliente lento atrasar os demais. Particionar por `order_id` foi adiado na reunião; avaliar depois de medir `duration_ms` em produção.
+- **FDD-Q-08 Rotação durante o grace period.** Se o cliente pedir nova rotação antes de expirar a secret anterior, a anterior é descartada na hora, a rotação é recusada ou passam a valer três secrets? Definir com Segurança.
 
 ## 15. Sequência de implementação
 
