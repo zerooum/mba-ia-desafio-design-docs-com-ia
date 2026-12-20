@@ -2,6 +2,53 @@
 
 | ID | Documento | Tipo | Conteúdo (resumo) | Fonte | Localização |
 |---|---|---|---|---|---|
+| RFC-CTX-01 | docs/RFC.md | Contexto | Atlas, MaxDistribuição e Nova Cargo pedem notificação de status e hoje fazem polling lento e caro | TRANSCRICAO | [09:00] Marcos |
+| RFC-CTX-02 | docs/RFC.md | Contexto | Tempo real para os clientes é abaixo de 10 s | TRANSCRICAO | [09:02] Marcos |
+| RFC-CTX-03 | docs/RFC.md | Contexto | Webhooks apenas de saída, da plataforma para o cliente | TRANSCRICAO | [09:02] Marcos; [09:03] Sofia |
+| RFC-CTX-04 | docs/RFC.md | Contexto | Mudança de status já é transação pesada com pedido, histórico e estoque | TRANSCRICAO; CODIGO | [09:04] Bruno; src/modules/orders/order.service.ts:131 |
+| RFC-CTX-05 | docs/RFC.md | Contexto | Time pequeno, infraestrutura nova é custosa | TRANSCRICAO | [09:07] Diego |
+| RFC-CTX-06 | docs/RFC.md | Contexto | Clientes já ficaram 2 h fora do ar e já vazaram secret em log | TRANSCRICAO | [09:16] Diego; [09:22] Diego |
+| RFC-OBJ-01 | docs/RFC.md | Objetivo | Notificar mudança de status em menos de 10 s eliminando polling | TRANSCRICAO | [09:00] Marcos; [09:02] Marcos |
+| RFC-OBJ-02 | docs/RFC.md | Objetivo | Toda mudança efetivada gera notificação e mudança desfeita não gera | TRANSCRICAO | [09:06] Diego; [09:40] Bruno |
+| RFC-OBJ-03 | docs/RFC.md | Objetivo | Cliente valida origem e integridade da notificação | TRANSCRICAO | [09:19] Sofia |
+| RFC-PROP-01 | docs/RFC.md | Decisão | Evento registrado na mesma transação da mudança de status no banco atual, com rollback se falhar | TRANSCRICAO | [09:06] Diego; [09:08] Larissa; [09:40] Bruno |
+| RFC-PROP-02 | docs/RFC.md | Decisão | Conteúdo do evento congelado no momento da mudança e enxuto | TRANSCRICAO | [09:52] Larissa; [09:43] Diego |
+| RFC-PROP-03 | docs/RFC.md | Decisão | Webhook escolhe status de interesse e evento sem interessado não é registrado | TRANSCRICAO | [09:33] Marcos; [09:34] Bruno |
+| RFC-PROP-04 | docs/RFC.md | Decisão | Processo de entrega dedicado e separado da API verificando pendências a cada 2 s | TRANSCRICAO | [09:09] Diego; [09:11] Diego |
+| RFC-PROP-05 | docs/RFC.md | Decisão | Ordem por pedido com processo único e sem ordenação global | TRANSCRICAO | [09:12] Diego; [09:13] Larissa; [09:14] Marcos |
+| RFC-PROP-06 | docs/RFC.md | Decisão | 5 retentativas em ~15 h e depois evento guardado para reenvio manual por admin auditado | TRANSCRICAO | [09:17] Larissa; [09:18] Diego; [09:36] Sofia |
+| RFC-PROP-07 | docs/RFC.md | Decisão | Entrega at-least-once com identificador único por evento documentada no portal | TRANSCRICAO | [09:26] Larissa; [09:26] Marcos |
+| RFC-PROP-08 | docs/RFC.md | Decisão | Envio assinado com chave por endpoint gerada pela plataforma e rotação com 24 h de convivência | TRANSCRICAO | [09:22] Sofia; [09:31] Marcos |
+| RFC-PROP-09 | docs/RFC.md | Decisão | Somente endpoints HTTPS aceitos | TRANSCRICAO | [09:23] Sofia |
+| RFC-PROP-10 | docs/RFC.md | Decisão | Cliente gerencia webhooks pela API e consulta histórico de entregas | TRANSCRICAO | [09:31] Marcos; [09:33] Bruno; [09:34] Marcos |
+| RFC-PROP-11 | docs/RFC.md | Decisão | Funcionalidade como mais um módulo reusando padrões existentes sem infra nova | TRANSCRICAO | [09:30] Larissa; [09:29] Bruno |
+| RFC-FES-01 | docs/RFC.md | Fora de escopo | Painel visual para o cliente fica com o time de frontend | TRANSCRICAO | [09:40] Larissa |
+| RFC-ALT-01 | docs/RFC.md | Alternativa descartada | Envio síncrono dentro da mudança de status | TRANSCRICAO | [09:04] Bruno; [09:06] Diego |
+| RFC-ALT-02 | docs/RFC.md | Alternativa descartada | Sistema de filas dedicado como Redis Streams | TRANSCRICAO | [09:07] Larissa; [09:07] Diego |
+| RFC-ALT-03 | docs/RFC.md | Alternativa descartada | Gatilho do banco para acordar o processo de entrega | TRANSCRICAO | [09:09] Bruno; [09:09] Diego |
+| RFC-ALT-04 | docs/RFC.md | Alternativa descartada | Entregas dentro do processo da API | TRANSCRICAO | [09:11] Diego |
+| RFC-ALT-05 | docs/RFC.md | Alternativa descartada | Apenas 3 tentativas ou retry indefinido | TRANSCRICAO | [09:15] Diego; [09:16] Bruno; [09:16] Diego |
+| RFC-ALT-06 | docs/RFC.md | Alternativa descartada | Chave de assinatura global da plataforma | TRANSCRICAO | [09:21] Sofia |
+| RFC-ALT-07 | docs/RFC.md | Alternativa descartada | Entrega exactly-once | TRANSCRICAO | [09:25] Diego |
+| RFC-ALT-08 | docs/RFC.md | Alternativa descartada | Guardar só referência ao pedido e montar conteúdo no envio | TRANSCRICAO | [09:51] Bruno; [09:52] Larissa |
+| RFC-ALT-09 | docs/RFC.md | Alternativa descartada | Registrar todos os eventos e filtrar no envio | TRANSCRICAO | [09:34] Diego; [09:34] Bruno |
+| RFC-Q-01 | docs/RFC.md | Questão em aberto | Rate limiting de envio por cliente a observar e decidir depois | TRANSCRICAO | [09:38] Diego; [09:39] Diego; [09:39] Larissa |
+| RFC-Q-02 | docs/RFC.md | Questão em aberto | Aviso por e-mail ao cliente com falhas adiado para próxima fase | TRANSCRICAO | [09:37] Marcos; [09:37] Larissa |
+| RFC-Q-03 | docs/RFC.md | Questão em aberto | Escalar para múltiplos processos de entrega mantendo ordem fica para o futuro | TRANSCRICAO | [09:13] Diego |
+| RFC-Q-04 | docs/RFC.md | Questão em aberto | Retenção e arquivamento de eventos entregues sem política definida | TRANSCRICAO | [09:08] Diego |
+| RFC-Q-05 | docs/RFC.md | Questão em aberto | Endurecer permissões do CRUD hoje aberto a qualquer autenticado | TRANSCRICAO | [09:36] Marcos; [09:37] Sofia |
+| RFC-Q-06 | docs/RFC.md | Questão em aberto | Forma de informar o customer dono do webhook não definida, só que não vem do JWT | TRANSCRICAO | [09:32] Bruno; [09:32] Larissa |
+| RFC-IMP-01 | docs/RFC.md | Consequência | Mudança de status ganha consulta de interesse e registro do evento na transação | TRANSCRICAO | [09:34] Bruno; [09:40] Bruno |
+| RFC-IMP-02 | docs/RFC.md | Consequência | Novo processo para implantar, operar e monitorar | TRANSCRICAO | [09:11] Larissa; [09:11] Diego |
+| RFC-IMP-03 | docs/RFC.md | Consequência | Clientes validam assinatura e deduplicam, com documentação no portal | TRANSCRICAO | [09:20] Sofia; [09:25] Sofia; [09:26] Marcos |
+| RFC-IMP-04 | docs/RFC.md | Consequência | Estimativa de 3 sprints com revisão de segurança de no mínimo 2 dias úteis | TRANSCRICAO | [09:46] Larissa; [09:46] Sofia; [09:47] Larissa |
+| RFC-RSC-01 | docs/RFC.md | Risco | Prazo de fim de novembro com ameaça de migração da Atlas | TRANSCRICAO | [09:00] Marcos; [09:45] Marcos; [09:47] Marcos |
+| RFC-RSC-02 | docs/RFC.md | Risco | Clientes sem dedup processam evento duplicado | TRANSCRICAO | [09:24] Diego; [09:26] Marcos |
+| RFC-RSC-03 | docs/RFC.md | Risco | Vazamento de chave pelo cliente mitigado por chave por endpoint e rotação | TRANSCRICAO | [09:22] Diego; [09:21] Sofia |
+| RFC-RSC-04 | docs/RFC.md | Risco | Chaves guardadas na plataforma exigem revisão de segurança dedicada | TRANSCRICAO | [09:21] Bruno; [09:46] Sofia |
+| RFC-RSC-05 | docs/RFC.md | Risco | Cliente fora por mais de ~15 h depende de reenvio manual auditado | TRANSCRICAO | [09:17] Marcos; [09:18] Diego; [09:36] Sofia |
+| RFC-RSC-06 | docs/RFC.md | Risco | Processo único limita vazão e escalar quebra ordem por pedido | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
+| RFC-RSC-07 | docs/RFC.md | Risco | Tabela de eventos cresce sem política de retenção | TRANSCRICAO | [09:08] Diego |
 | ADR-001 | docs/adrs/ADR-001-outbox-no-mysql.md | Decisão | Outbox na tabela webhook_outbox do MySQL, inserida na mesma transação da mudança de status | TRANSCRICAO; CODIGO | [09:06] Diego; [09:08] Larissa; src/modules/orders/order.service.ts:126 |
 | ADR-001-CTX-01 | docs/adrs/ADR-001-outbox-no-mysql.md | Contexto | Clientes B2B fazem polling em GET /orders e pedem notificação abaixo de 10 s | TRANSCRICAO | [09:00] Marcos; [09:02] Marcos |
 | ADR-001-CTX-02 | docs/adrs/ADR-001-outbox-no-mysql.md | Contexto | changeStatus roda em prisma.$transaction atualizando orders, history e estoque | TRANSCRICAO; CODIGO | [09:04] Bruno; src/modules/orders/order.service.ts:131 |
