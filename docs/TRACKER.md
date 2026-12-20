@@ -2,6 +2,121 @@
 
 | ID | Documento | Tipo | Conteúdo (resumo) | Fonte | Localização |
 |---|---|---|---|---|---|
+| PRD-CTX-01 | docs/PRD.md | Contexto | Plataforma permite consultar e mudar status de pedidos mas não notifica; clientes consultam periodicamente | TRANSCRICAO; CODIGO | [09:00] Marcos; src/modules/orders/order.routes.ts |
+| PRD-CTX-02 | docs/PRD.md | Contexto | Feature notifica clientes B2B em menos de 10 s em endereços cadastrados por eles, motivada por pedido formal e risco de churn | TRANSCRICAO | [09:00] Marcos; [09:02] Marcos; [09:31] Marcos |
+| PRD-PRB-01 | docs/PRD.md | Contexto | Atlas, MaxDistribuição e Nova Cargo pediram notificação; polling atual é lento e caro | TRANSCRICAO | [09:00] Marcos |
+| PRD-PRB-02 | docs/PRD.md | Contexto | Atlas pode migrar para concorrente se não houver entrega no prazo | TRANSCRICAO | [09:00] Marcos |
+| PRD-PRB-03 | docs/PRD.md | Contexto | Tempo real para os clientes é abaixo de 10 s sem atualização manual | TRANSCRICAO | [09:02] Marcos |
+| PRD-PUB-01 | docs/PRD.md | Público | Clientes B2B integrados precisam de aviso rápido, verificar origem e tratar duplicidade | TRANSCRICAO | [09:00] Marcos; [09:19] Sofia; [09:24] Diego |
+| PRD-PUB-02 | docs/PRD.md | Público | Usuários que representam o cliente cadastram webhooks pela API, sem painel | TRANSCRICAO | [09:32] Marcos; [09:40] Larissa |
+| PRD-PUB-03 | docs/PRD.md | Público | Administradores reprocessam falhas com registro de quem fez | TRANSCRICAO; CODIGO | [09:36] Sofia; prisma/schema.prisma |
+| PRD-PUB-04 | docs/PRD.md | Público | Operação de pedidos não pode ser afetada por cliente lento ou fora do ar | TRANSCRICAO | [09:04] Bruno |
+| PRD-CEN-01 | docs/PRD.md | Cenário de uso | Webhook que só quer SHIPPED e DELIVERED | TRANSCRICAO | [09:33] Marcos |
+| PRD-CEN-02 | docs/PRD.md | Cenário de uso | Pedido muda PAID, PROCESSING, SHIPPED em sequência e cliente recebe em ordem | TRANSCRICAO | [09:12] Larissa; [09:12] Diego |
+| PRD-CEN-03 | docs/PRD.md | Cenário de uso | Cliente em manutenção planejada de 2 h recebe pendentes ao voltar | TRANSCRICAO | [09:16] Diego |
+| PRD-CEN-04 | docs/PRD.md | Cenário de uso | Cliente vaza chave em log e rotaciona com 24 h para migrar | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
+| PRD-CEN-05 | docs/PRD.md | Cenário de uso | Cliente com vários webhooks identifica qual cadastro originou o aviso | TRANSCRICAO | [09:44] Sofia |
+| PRD-CEN-06 | docs/PRD.md | Cenário de uso | Cliente consulta últimos avisos com resultado, conteúdo, resposta e tempo | TRANSCRICAO | [09:34] Marcos |
+| PRD-CEN-07 | docs/PRD.md | Cenário de uso | Administrador reenvia manualmente avisos que esgotaram retentativas | TRANSCRICAO | [09:18] Diego |
+| PRD-CEN-08 | docs/PRD.md | Cenário de uso | Cliente consulta o pedido na API para obter itens após o aviso | TRANSCRICAO | [09:43] Diego |
+| PRD-OBJ-01 | docs/PRD.md | Objetivo | Avisar em menos de 10 s eliminando consultas periódicas | TRANSCRICAO | [09:00] Marcos; [09:02] Marcos |
+| PRD-OBJ-02 | docs/PRD.md | Objetivo | Atender os três clientes e reter a Atlas no prazo | TRANSCRICAO | [09:00] Marcos; [09:45] Marcos |
+| PRD-OBJ-03 | docs/PRD.md | Objetivo | Nenhum aviso perdido nem indevido conforme mudança efetivada ou desfeita | TRANSCRICAO | [09:06] Diego; [09:40] Bruno |
+| PRD-OBJ-04 | docs/PRD.md | Objetivo | Cliente confirma origem e integridade do aviso | TRANSCRICAO | [09:19] Sofia |
+| PRD-MET-01 | docs/PRD.md | Métrica | Tempo entre mudança de status e aviso menor que 10 s | TRANSCRICAO | [09:02] Marcos; [09:10] Larissa |
+| PRD-MET-02 | docs/PRD.md | Métrica | 3 clientes solicitantes recebendo avisos em produção | TRANSCRICAO | [09:00] Marcos; [09:47] Marcos |
+| PRD-MET-03 | docs/PRD.md | Métrica | Zero mudanças efetivadas sem aviso registrado para webhooks interessados | TRANSCRICAO | [09:06] Diego; [09:40] Bruno |
+| PRD-MET-04 | docs/PRD.md | Métrica | Redução das consultas periódicas dos clientes sem base nem meta definidas | TRANSCRICAO | [09:00] Marcos; [09:37] Larissa |
+| PRD-GRD-01 | docs/PRD.md | Métrica | Mudança de status não falha nem espera por cliente lento ou fora do ar | TRANSCRICAO | [09:04] Bruno |
+| PRD-GRD-02 | docs/PRD.md | Métrica | Nenhum aviso some em silêncio; falha permanente fica guardada para reenvio | TRANSCRICAO | [09:15] Diego; [09:18] Diego |
+| PRD-GRD-03 | docs/PRD.md | Métrica | Nenhum aviso enviado para endereço sem HTTPS | TRANSCRICAO | [09:23] Sofia |
+| PRD-ESC-01 | docs/PRD.md | Escopo | Aviso de saída a cada mudança de status de pedido | TRANSCRICAO | [09:00] Marcos; [09:02] Marcos |
+| PRD-ESC-02 | docs/PRD.md | Escopo | Cadastrar, editar, remover e listar webhooks escolhendo status pela API | TRANSCRICAO | [09:31] Marcos; [09:33] Bruno; [09:33] Marcos |
+| PRD-ESC-03 | docs/PRD.md | Escopo | Histórico de entregas consultável pelo cliente | TRANSCRICAO | [09:34] Marcos |
+| PRD-ESC-04 | docs/PRD.md | Escopo | Assinatura com chave por webhook, rotação com 24 h e HTTPS obrigatório | TRANSCRICAO | [09:22] Sofia; [09:23] Sofia |
+| PRD-ESC-05 | docs/PRD.md | Escopo | Retentativas automáticas e reenvio manual por administrador | TRANSCRICAO | [09:17] Larissa; [09:18] Diego |
+| PRD-ESC-06 | docs/PRD.md | Escopo | Documentação de integração no portal do desenvolvedor | TRANSCRICAO | [09:26] Marcos; [09:40] Marcos |
+| PRD-FES-01 | docs/PRD.md | Fora de escopo | Webhooks de entrada descartados | TRANSCRICAO | [09:02] Marcos; [09:03] Sofia |
+| PRD-FES-02 | docs/PRD.md | Fora de escopo | E-mail ao cliente após falhas adiado para próxima fase | TRANSCRICAO | [09:37] Larissa; [09:38] Marcos |
+| PRD-FES-03 | docs/PRD.md | Fora de escopo | Painel visual descartado, projeto do time de frontend | TRANSCRICAO | [09:40] Larissa |
+| PRD-FES-04 | docs/PRD.md | Fora de escopo | Limite de vazão por cliente adiado para observação | TRANSCRICAO | [09:39] Diego; [09:39] Larissa |
+| PRD-FES-05 | docs/PRD.md | Fora de escopo | Arquivamento de avisos entregues fora desta feature | TRANSCRICAO | [09:08] Diego |
+| PRD-FES-06 | docs/PRD.md | Fora de escopo | Várias instâncias de entrega mantendo ordem adiado | TRANSCRICAO | [09:13] Diego |
+| PRD-FES-07 | docs/PRD.md | Fora de escopo | Entrega exactly-once descartada | TRANSCRICAO | [09:25] Diego |
+| PRD-FES-08 | docs/PRD.md | Fora de escopo | Ordenação global entre pedidos descartada | TRANSCRICAO | [09:13] Larissa; [09:14] Marcos |
+| PRD-FES-09 | docs/PRD.md | Fora de escopo | Restringir cadastro de webhooks a perfis específicos adiado | TRANSCRICAO | [09:36] Marcos; [09:37] Sofia |
+| PRD-FR-01 | docs/PRD.md | Requisito Funcional | Cadastrar webhook com URL e status de interesse; chave gerada devolvida na criação | TRANSCRICAO | [09:31] Marcos |
+| PRD-FR-02 | docs/PRD.md | Requisito Funcional | Editar webhook incluindo estado ativo | TRANSCRICAO | [09:33] Bruno; [09:21] Bruno |
+| PRD-FR-03 | docs/PRD.md | Requisito Funcional | Remover webhook | TRANSCRICAO | [09:33] Bruno |
+| PRD-FR-04 | docs/PRD.md | Requisito Funcional | Listar webhooks de um cliente | TRANSCRICAO | [09:33] Bruno |
+| PRD-FR-05 | docs/PRD.md | Requisito Funcional | Receber apenas status escolhidos por webhook | TRANSCRICAO | [09:33] Marcos; [09:34] Bruno |
+| PRD-FR-06 | docs/PRD.md | Requisito Funcional | Aviso com id do evento, tipo, data, pedido, status anterior e novo, cliente e total, sem itens | TRANSCRICAO | [09:43] Diego |
+| PRD-FR-07 | docs/PRD.md | Requisito Funcional | Verificar assinatura do aviso com a chave do webhook | TRANSCRICAO | [09:19] Sofia; [09:20] Sofia; [09:22] Sofia |
+| PRD-FR-08 | docs/PRD.md | Requisito Funcional | Pedir nova chave pela API com antiga válida por 24 h | TRANSCRICAO | [09:21] Sofia |
+| PRD-FR-09 | docs/PRD.md | Requisito Funcional | Identificador único por evento para descartar duplicados | TRANSCRICAO | [09:25] Diego |
+| PRD-FR-10 | docs/PRD.md | Requisito Funcional | Identificar qual webhook originou o aviso | TRANSCRICAO | [09:44] Sofia; [09:45] Diego |
+| PRD-FR-11 | docs/PRD.md | Requisito Funcional | Momento do envio informado para detectar reenvio malicioso | TRANSCRICAO | [09:44] Diego |
+| PRD-FR-12 | docs/PRD.md | Requisito Funcional | Consultar últimos 100 avisos com resultado, conteúdo, resposta e tempo | TRANSCRICAO | [09:34] Marcos |
+| PRD-FR-13 | docs/PRD.md | Requisito Funcional | Administrador reenvia manualmente aviso que esgotou retentativas | TRANSCRICAO | [09:18] Diego; [09:35] Diego |
+| PRD-NFR-01 | docs/PRD.md | Requisito Não Funcional | Aviso em menos de 10 s com espera de até 2 s pela verificação de pendências | TRANSCRICAO | [09:02] Marcos; [09:09] Diego; [09:10] Larissa |
+| PRD-NFR-02 | docs/PRD.md | Requisito Não Funcional | Mudança efetivada gera aviso; falha no registro desfaz a mudança | TRANSCRICAO | [09:06] Diego; [09:40] Bruno |
+| PRD-NFR-03 | docs/PRD.md | Requisito Não Funcional | Cliente lento ou fora do ar não afeta mudança de status | TRANSCRICAO | [09:04] Bruno |
+| PRD-NFR-04 | docs/PRD.md | Requisito Não Funcional | Entrega pelo menos uma vez com cliente tratando duplicidade | TRANSCRICAO | [09:24] Diego; [09:26] Larissa |
+| PRD-NFR-05 | docs/PRD.md | Requisito Não Funcional | Retentativas 1m/5m/30m/2h/12h por quase 15 h e depois falha permanente guardada | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:18] Diego |
+| PRD-NFR-06 | docs/PRD.md | Requisito Não Funcional | Cliente tem 10 s para responder ou conta como falha | TRANSCRICAO | [09:42] Diego |
+| PRD-NFR-07 | docs/PRD.md | Requisito Não Funcional | Ordem garantida por pedido e não entre pedidos | TRANSCRICAO | [09:12] Diego; [09:13] Larissa; [09:14] Marcos |
+| PRD-NFR-08 | docs/PRD.md | Requisito Não Funcional | Só HTTPS; HTTP recusado com erro de validação | TRANSCRICAO | [09:23] Sofia |
+| PRD-NFR-09 | docs/PRD.md | Requisito Não Funcional | Chave exclusiva por webhook | TRANSCRICAO | [09:21] Sofia |
+| PRD-NFR-10 | docs/PRD.md | Requisito Não Funcional | Limite de 64 KB; acima não envia nem trunca e trata como erro | TRANSCRICAO | [09:23] Sofia; [09:24] Diego; [09:24] Larissa |
+| PRD-NFR-11 | docs/PRD.md | Requisito Não Funcional | Reenvio manual registra o administrador | TRANSCRICAO | [09:36] Sofia |
+| PRD-NFR-12 | docs/PRD.md | Requisito Não Funcional | Reinício da API não interrompe envios | TRANSCRICAO | [09:11] Diego |
+| PRD-NFR-13 | docs/PRD.md | Requisito Não Funcional | Aviso reflete o pedido no momento da mudança | TRANSCRICAO | [09:52] Larissa; [09:52] Bruno |
+| PRD-NFR-14 | docs/PRD.md | Requisito Não Funcional | Gerenciar webhooks exige autenticação; reenvio exige ADMIN | TRANSCRICAO; CODIGO | [09:36] Larissa; [09:37] Sofia; src/middlewares/auth.middleware.ts |
+| PRD-DEC-01 | docs/PRD.md | Decisão | Aviso registrado junto com a mudança no banco existente | TRANSCRICAO | [09:06] Diego; [09:08] Larissa |
+| PRD-DEC-02 | docs/PRD.md | Decisão | Processo dedicado separado da API verificando a cada 2 s | TRANSCRICAO | [09:10] Larissa; [09:11] Diego |
+| PRD-DEC-03 | docs/PRD.md | Decisão | Retentativas por ~15 h e depois só reenvio manual por administrador | TRANSCRICAO | [09:17] Larissa; [09:18] Diego |
+| PRD-DEC-04 | docs/PRD.md | Decisão | Assinatura com chave por webhook gerada pela plataforma e rotação com 24 h | TRANSCRICAO | [09:22] Sofia; [09:31] Marcos |
+| PRD-DEC-05 | docs/PRD.md | Decisão | Entrega pelo menos uma vez com identificador por evento | TRANSCRICAO | [09:25] Diego; [09:26] Larissa |
+| PRD-DEC-06 | docs/PRD.md | Decisão | Reuso de padrões e infraestrutura atuais sem infra nova | TRANSCRICAO | [09:07] Diego; [09:30] Larissa |
+| PRD-DEC-07 | docs/PRD.md | Decisão | Conteúdo do aviso congelado no momento da mudança | TRANSCRICAO | [09:52] Larissa; [09:52] Bruno |
+| PRD-DEC-08 | docs/PRD.md | Decisão | Mudança sem webhook interessado não gera aviso | TRANSCRICAO | [09:34] Bruno; [09:34] Diego |
+| PRD-DEC-09 | docs/PRD.md | Decisão | Ordem só por pedido com instância única de entrega | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
+| PRD-DEP-01 | docs/PRD.md | Dependência | Revisão de segurança da Sofia com no mínimo 2 dias úteis antes do deploy | TRANSCRICAO | [09:46] Sofia; [09:49] Sofia |
+| PRD-DEP-02 | docs/PRD.md | Dependência | Documentação no portal do desenvolvedor por Marcos | TRANSCRICAO | [09:26] Marcos; [09:40] Marcos |
+| PRD-DEP-03 | docs/PRD.md | Dependência | Comunicação com clientes e confirmação do prazo com a Atlas por Marcos | TRANSCRICAO | [09:47] Marcos; [09:49] Marcos |
+| PRD-DEP-04 | docs/PRD.md | Dependência | Clientes expõem HTTPS, validam assinatura e deduplicam | TRANSCRICAO | [09:20] Sofia; [09:23] Sofia; [09:24] Diego |
+| PRD-DEP-05 | docs/PRD.md | Dependência | Revisão do desenho com Bruno e Diego antes de codar, por Larissa | TRANSCRICAO | [09:50] Larissa |
+| PRD-RSC-01 | docs/PRD.md | Risco | Atraso no prazo e perda da Atlas para concorrente | TRANSCRICAO | [09:00] Marcos; [09:45] Marcos; [09:46] Larissa |
+| PRD-RSC-02 | docs/PRD.md | Risco | Cliente sem dedup processa aviso duplicado | TRANSCRICAO | [09:24] Diego; [09:26] Marcos |
+| PRD-RSC-03 | docs/PRD.md | Risco | Cliente vaza a chave do webhook | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
+| PRD-RSC-04 | docs/PRD.md | Risco | Cliente fora por mais de ~15 h depende de reenvio manual | TRANSCRICAO | [09:17] Marcos; [09:18] Diego |
+| PRD-RSC-05 | docs/PRD.md | Risco | Rajada de avisos para cliente com muitos pedidos mudando | TRANSCRICAO | [09:38] Diego; [09:39] Diego |
+| PRD-RSC-06 | docs/PRD.md | Risco | Escalar a entrega quebra ordem por pedido | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
+| PRD-CA-01 | docs/PRD.md | Critério de aceitação | Cadastro HTTPS cria webhook e devolve chave na criação | TRANSCRICAO | [09:31] Marcos; [09:37] Sofia |
+| PRD-CA-02 | docs/PRD.md | Critério de aceitação | Cadastro HTTP recusado com erro de validação | TRANSCRICAO | [09:23] Sofia |
+| PRD-CA-03 | docs/PRD.md | Critério de aceitação | Editar, listar e remover refletem na listagem e remoção cessa avisos | TRANSCRICAO | [09:33] Bruno |
+| PRD-CA-04 | docs/PRD.md | Critério de aceitação | Status não escolhido não gera aviso; escolhido chega em menos de 10 s com campos combinados | TRANSCRICAO | [09:33] Marcos; [09:43] Diego; [09:02] Marcos |
+| PRD-CA-05 | docs/PRD.md | Critério de aceitação | Assinatura confere só com a chave do próprio webhook | TRANSCRICAO | [09:20] Sofia; [09:21] Sofia |
+| PRD-CA-06 | docs/PRD.md | Critério de aceitação | Após rotação, chaves antiga e nova valem 24 h e depois só a nova | TRANSCRICAO | [09:21] Sofia |
+| PRD-CA-07 | docs/PRD.md | Critério de aceitação | Reenvio mantém o identificador do evento | TRANSCRICAO | [09:25] Diego |
+| PRD-CA-08 | docs/PRD.md | Critério de aceitação | Cliente fora ou lento não afeta mudança e aviso é retentado nos intervalos acordados | TRANSCRICAO | [09:04] Bruno; [09:17] Larissa; [09:42] Diego |
+| PRD-CA-09 | docs/PRD.md | Critério de aceitação | Administrador reenvia com registro e não administrador é negado | TRANSCRICAO | [09:36] Sofia; [09:36] Larissa |
+| PRD-CA-10 | docs/PRD.md | Critério de aceitação | Falha no registro do aviso desfaz a mudança e nada é enviado | TRANSCRICAO | [09:40] Bruno |
+| PRD-CA-11 | docs/PRD.md | Critério de aceitação | Histórico mostra últimos 100 avisos com detalhes | TRANSCRICAO | [09:34] Marcos |
+| PRD-CA-12 | docs/PRD.md | Critério de aceitação | Três mudanças rápidas do mesmo pedido chegam em ordem | TRANSCRICAO | [09:12] Larissa; [09:12] Diego |
+| PRD-CA-13 | docs/PRD.md | Critério de aceitação | Aviso identifica webhook de origem e momento do envio | TRANSCRICAO | [09:44] Diego; [09:44] Sofia |
+| PRD-CA-14 | docs/PRD.md | Critério de aceitação | Aviso acima de 64 KB não é enviado nem truncado | TRANSCRICAO | [09:23] Sofia; [09:24] Larissa |
+| PRD-CA-15 | docs/PRD.md | Critério de aceitação | Aviso entregue reflete o estado do momento da mudança | TRANSCRICAO | [09:52] Larissa |
+| PRD-CA-16 | docs/PRD.md | Critério de aceitação | Reinício da API não interrompe envio de pendentes | TRANSCRICAO | [09:11] Diego |
+| PRD-TST-01 | docs/PRD.md | Estratégia de teste | Testes automatizados ponta a ponta no padrão dos testes de pedidos | TRANSCRICAO; CODIGO | [09:46] Larissa; tests/orders.test.ts |
+| PRD-TST-02 | docs/PRD.md | Estratégia de teste | Testes de falha, retentativa, falha permanente e reenvio manual | TRANSCRICAO; CODIGO | [09:46] Larissa; tests/orders.test.ts |
+| PRD-TST-03 | docs/PRD.md | Estratégia de teste | Revisão de segurança de no mínimo 2 dias úteis antes do deploy | TRANSCRICAO | [09:46] Sofia; [09:47] Larissa |
+| PRD-TST-04 | docs/PRD.md | Estratégia de teste | Revisão do desenho por Bruno e Diego antes de codar | TRANSCRICAO | [09:50] Larissa |
+| PRD-Q-01 | docs/PRD.md | Questão em aberto | Data-alvo diverge entre fim do trimestre e fim de novembro e aguarda confirmação com a Atlas | TRANSCRICAO | [09:00] Marcos; [09:45] Marcos; [09:47] Marcos |
+| PRD-Q-02 | docs/PRD.md | Questão em aberto | Indicador de impacto, base e meta não definidos; medição decide fase do e-mail | TRANSCRICAO | [09:00] Marcos; [09:37] Larissa |
+| PRD-Q-03 | docs/PRD.md | Questão em aberto | 5 tentativas versus intervalos que somam ~15 h: 5 envios ou 1 mais 5 retentativas | TRANSCRICAO | [09:15] Diego; [09:17] Diego; [09:17] Larissa |
+| PRD-Q-04 | docs/PRD.md | Questão em aberto | Ordem por pedido quando aviso anterior aguarda retentativa | TRANSCRICAO | [09:12] Diego; [09:15] Diego |
+| PRD-Q-05 | docs/PRD.md | Questão em aberto | Volume a partir do qual limitar vazão por cliente, a observar | TRANSCRICAO | [09:38] Diego; [09:39] Larissa |
 | RFC-CTX-01 | docs/RFC.md | Contexto | Atlas, MaxDistribuição e Nova Cargo pedem notificação de status e hoje fazem polling lento e caro | TRANSCRICAO | [09:00] Marcos |
 | RFC-CTX-02 | docs/RFC.md | Contexto | Tempo real para os clientes é abaixo de 10 s | TRANSCRICAO | [09:02] Marcos |
 | RFC-CTX-03 | docs/RFC.md | Contexto | Webhooks apenas de saída, da plataforma para o cliente | TRANSCRICAO | [09:02] Marcos; [09:03] Sofia |
