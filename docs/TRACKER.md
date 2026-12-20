@@ -150,3 +150,155 @@
 | ADR-008-CONS-02 | docs/adrs/ADR-008-filtro-de-eventos-na-insercao-da-outbox.md | Consequência | Consulta extra de configuração dentro da transação de changeStatus | TRANSCRICAO; CODIGO | [09:34] Bruno; src/modules/orders/order.service.ts:131 |
 | ADR-008-CONS-03 | docs/adrs/ADR-008-filtro-de-eventos-na-insercao-da-outbox.md | Consequência | Mudança de filtro não afeta eventos já descartados ou enfileirados | TRANSCRICAO | [09:34] Bruno |
 | ADR-008-TRD-01 | docs/adrs/ADR-008-filtro-de-eventos-na-insercao-da-outbox.md | Trade-off | Leitura extra na transação para não gravar eventos sem destinatário | TRANSCRICAO | [09:34] Bruno; [09:34] Diego |
+| FDD-CTX-01 | docs/FDD.md | Contexto | Clientes fazem polling em GET /orders e querem notificação abaixo de 10 s | TRANSCRICAO | [09:00] Marcos; [09:02] Marcos |
+| FDD-CTX-02 | docs/FDD.md | Contexto | changeStatus roda em $transaction com canTransition, débito e reposição condicionais de estoque, update e history | TRANSCRICAO; CODIGO | [09:04] Bruno; src/modules/orders/order.service.ts:131; src/modules/orders/order.status.ts:29 |
+| FDD-CTX-03 | docs/FDD.md | Contexto | Stack Node 20, Express, Prisma 5, MySQL, Zod, Pino, Vitest e única entry-point src/server.ts | CODIGO | package.json; src/server.ts; prisma/schema.prisma |
+| FDD-CTX-04 | docs/FDD.md | Contexto | Decisões estruturais fechadas no resumo final da reunião e nos ADRs | TRANSCRICAO | [09:48] Larissa |
+| FDD-OBJ-01 | docs/FDD.md | Objetivo | Primeira tentativa de entrega em até 10 s após commit com alvo de 2 s | TRANSCRICAO | [09:02] Marcos; [09:10] Larissa |
+| FDD-OBJ-02 | docs/FDD.md | Objetivo | Commit gera linha na outbox e rollback não gera | TRANSCRICAO | [09:06] Diego; [09:40] Bruno |
+| FDD-OBJ-03 | docs/FDD.md | Objetivo | Nenhuma chamada HTTP dentro da transação de pedidos | TRANSCRICAO | [09:04] Bruno; [09:06] Diego |
+| FDD-OBJ-04 | docs/FDD.md | Objetivo | Toda requisição de saída assinada com HMAC-SHA256 sobre o corpo | TRANSCRICAO | [09:22] Sofia |
+| FDD-OBJ-05 | docs/FDD.md | Objetivo | Sem dependência ou infra nova e reuso dos padrões existentes | TRANSCRICAO | [09:29] Bruno; [09:30] Larissa |
+| FDD-ESC-01 | docs/FDD.md | Escopo | Módulo src/modules/webhooks com CRUD, rotação de secret e histórico de entregas | TRANSCRICAO | [09:27] Bruno; [09:33] Bruno; [09:21] Sofia; [09:34] Marcos |
+| FDD-ESC-02 | docs/FDD.md | Escopo | publishWebhookEvent chamada por changeStatus na transação | TRANSCRICAO | [09:41] Bruno |
+| FDD-ESC-03 | docs/FDD.md | Escopo | Worker separado em src/worker.ts com script npm run worker | TRANSCRICAO | [09:11] Larissa; [09:28] Bruno |
+| FDD-ESC-04 | docs/FDD.md | Escopo | Endpoints admin com role ADMIN para DLQ e replay | TRANSCRICAO | [09:18] Diego; [09:36] Larissa |
+| FDD-ESC-05 | docs/FDD.md | Escopo | Migração com tabelas de configuração, outbox, entregas e dead letter | TRANSCRICAO; CODIGO | [09:18] Diego; [09:21] Bruno; prisma/schema.prisma |
+| FDD-FES-01 | docs/FDD.md | Fora de escopo | Webhooks de entrada | TRANSCRICAO | [09:02] Marcos; [09:03] Sofia |
+| FDD-FES-02 | docs/FDD.md | Fora de escopo | E-mail ao cliente com falhas fica para próxima fase | TRANSCRICAO | [09:37] Larissa |
+| FDD-FES-03 | docs/FDD.md | Fora de escopo | Painel visual do cliente com time de frontend | TRANSCRICAO | [09:40] Larissa |
+| FDD-FES-04 | docs/FDD.md | Fora de escopo | Rate limiting de envio observado e decidido depois | TRANSCRICAO | [09:39] Diego; [09:39] Larissa |
+| FDD-FES-05 | docs/FDD.md | Fora de escopo | Múltiplos workers e particionamento por order_id | TRANSCRICAO | [09:13] Diego |
+| FDD-FES-06 | docs/FDD.md | Fora de escopo | Arquivamento de linhas entregues após ~30 dias | TRANSCRICAO | [09:08] Diego |
+| FDD-FES-07 | docs/FDD.md | Fora de escopo | Criação do pedido não emite evento pois não passa por changeStatus | TRANSCRICAO; CODIGO | [09:40] Bruno; src/modules/orders/order.service.ts:95 |
+| FDD-FES-08 | docs/FDD.md | Fora de escopo | Exactly-once e ordenação global | TRANSCRICAO | [09:25] Diego; [09:14] Marcos |
+| FDD-DADOS-01 | docs/FDD.md | Modelo de dados | Tabela webhooks com url, secret, customer_id, events e ativo, vários por customer | TRANSCRICAO | [09:21] Bruno; [09:33] Marcos; [09:44] Sofia |
+| FDD-DADOS-02 | docs/FDD.md | Modelo de dados | Outbox com uma linha por par evento e webhook e event_id UUID gerado na inserção | TRANSCRICAO | [09:25] Diego; [09:51] Larissa |
+| FDD-DADOS-03 | docs/FDD.md | Modelo de dados | Status pendente, processando, falhou e entregue com índices em status e created_at | TRANSCRICAO | [09:08] Diego |
+| FDD-DADOS-04 | docs/FDD.md | Modelo de dados | Payload snapshot guardado como texto JSON serializado para bytes estáveis na assinatura | TRANSCRICAO | [09:52] Larissa; [09:22] Sofia |
+| FDD-DADOS-05 | docs/FDD.md | Modelo de dados | webhook_deliveries por tentativa com payload, resposta, status e tempo | TRANSCRICAO | [09:34] Marcos |
+| FDD-DADOS-06 | docs/FDD.md | Modelo de dados | Secret cifrada em repouso com AES-256-GCM sujeita à revisão de segurança | TRANSCRICAO | [09:46] Sofia; [09:22] Diego |
+| FDD-DADOS-07 | docs/FDD.md | Modelo de dados | order_id sem FK pois pedido cancelado pode ser apagado | CODIGO | src/modules/orders/order.service.ts:181 |
+| FDD-FLX-01 | docs/FDD.md | Fluxo | publishWebhookEvent após history e antes do refresh, erro faz rollback | TRANSCRICAO; CODIGO | [09:40] Bruno; src/modules/orders/order.service.ts:159 |
+| FDD-FLX-02 | docs/FDD.md | Fluxo | Filtro na inserção por webhooks ativos do customer que escutam to_status | TRANSCRICAO | [09:34] Bruno; [09:21] Bruno |
+| FDD-FLX-03 | docs/FDD.md | Fluxo | Snapshot renderizado com dados do pedido no momento da transição | TRANSCRICAO; CODIGO | [09:52] Larissa; src/modules/orders/order.service.ts:132 |
+| FDD-FLX-04 | docs/FDD.md | Fluxo | Inserção PENDING com tentativas zeradas, uma linha por webhook | TRANSCRICAO | [09:06] Diego |
+| FDD-FLX-05 | docs/FDD.md | Fluxo | Loop de polling a cada 2 s sem sobreposição de ticks | TRANSCRICAO | [09:09] Diego |
+| FDD-FLX-06 | docs/FDD.md | Fluxo | Worker lê pendentes mais antigos em batch pequeno ordenado por created_at | TRANSCRICAO | [09:08] Diego; [09:12] Diego |
+| FDD-FLX-07 | docs/FDD.md | Fluxo | Claim para processando antes do envio | TRANSCRICAO | [09:08] Diego |
+| FDD-FLX-08 | docs/FDD.md | Fluxo | Eventos do mesmo pedido em sequência e pedidos distintos em paralelo | TRANSCRICAO | [09:12] Diego; [09:42] Diego |
+| FDD-FLX-09 | docs/FDD.md | Fluxo | Webhook inativo, secret ausente ou payload acima de 64 KB vão direto para DLQ | TRANSCRICAO | [09:23] Sofia; [09:24] Larissa; [09:21] Bruno |
+| FDD-FLX-10 | docs/FDD.md | Fluxo | Envio POST com timeout de 10 s e assinatura recalculada por tentativa | TRANSCRICAO | [09:42] Diego; [09:22] Sofia |
+| FDD-FLX-11 | docs/FDD.md | Fluxo | Sucesso marca entregue e registra delivery | TRANSCRICAO | [09:08] Diego; [09:34] Marcos |
+| FDD-FLX-12 | docs/FDD.md | Fluxo | Recuperação de linhas processando na partida do worker | TRANSCRICAO | [09:11] Diego; [09:24] Diego |
+| FDD-FLX-13 | docs/FDD.md | Fluxo | Timeout, erro de rede e resposta não-2xx são falhas retentáveis | TRANSCRICAO | [09:42] Diego; [09:15] Diego |
+| FDD-FLX-14 | docs/FDD.md | Fluxo | Backoff 1m/5m/30m/2h/12h como 1 tentativa inicial mais 5 retentativas | TRANSCRICAO | [09:17] Diego; [09:17] Larissa |
+| FDD-FLX-15 | docs/FDD.md | Fluxo | Cada tentativa gravada no histórico de entregas | TRANSCRICAO | [09:34] Marcos |
+| FDD-FLX-16 | docs/FDD.md | Fluxo | Mover para webhook_dead_letter com payload, motivo e timestamp saindo da outbox | TRANSCRICAO | [09:18] Diego |
+| FDD-FLX-17 | docs/FDD.md | Fluxo | Replay recoloca na outbox como pendente com mesmo event_id e payload | TRANSCRICAO | [09:18] Diego; [09:52] Diego |
+| FDD-FLX-18 | docs/FDD.md | Fluxo | Replay registra quem executou para auditoria | TRANSCRICAO | [09:36] Sofia |
+| FDD-FLX-19 | docs/FDD.md | Fluxo | Rotação gera nova secret e mantém a antiga válida 24 h assinando com as duas | TRANSCRICAO | [09:21] Sofia; [09:31] Marcos |
+| FDD-CONTRATO-01 | docs/FDD.md | Contrato | POST /webhooks com customerId no body, url, events e secret gerada devolvida | TRANSCRICAO | [09:31] Marcos; [09:32] Larissa |
+| FDD-CONTRATO-02 | docs/FDD.md | Contrato | GET /webhooks lista webhooks de um customer | TRANSCRICAO | [09:33] Bruno |
+| FDD-CONTRATO-03 | docs/FDD.md | Contrato | GET /webhooks/:id detalha um webhook | TRANSCRICAO | [09:33] Bruno |
+| FDD-CONTRATO-04 | docs/FDD.md | Contrato | PATCH /webhooks/:id edita url, events e ativo | TRANSCRICAO | [09:33] Bruno; [09:21] Bruno |
+| FDD-CONTRATO-05 | docs/FDD.md | Contrato | DELETE /webhooks/:id remove webhook | TRANSCRICAO | [09:33] Bruno |
+| FDD-CONTRATO-06 | docs/FDD.md | Contrato | POST /webhooks/:id/secret/rotate gera nova secret | TRANSCRICAO | [09:21] Sofia |
+| FDD-CONTRATO-07 | docs/FDD.md | Contrato | GET /webhooks/:id/deliveries com últimos 100 envios | TRANSCRICAO | [09:34] Marcos |
+| FDD-CONTRATO-08 | docs/FDD.md | Contrato | Requisição de saída com payload enxuto e headers X-Event-Id, X-Webhook-Id, X-Timestamp, X-Signature | TRANSCRICAO | [09:43] Diego; [09:44] Diego; [09:44] Sofia |
+| FDD-CONTRATO-09 | docs/FDD.md | Contrato | GET /admin/webhooks/dead-letter para consultar DLQ como evidência | TRANSCRICAO; CODIGO | [09:18] Diego; src/middlewares/auth.middleware.ts:49 |
+| FDD-CONTRATO-10 | docs/FDD.md | Contrato | POST /admin/webhooks/dead-letter/:id/replay com role ADMIN | TRANSCRICAO; CODIGO | [09:35] Diego; [09:36] Sofia; src/middlewares/auth.middleware.ts:49 |
+| FDD-ERRO-01 | docs/FDD.md | Erro | WEBHOOK_NOT_FOUND 404 estendendo AppError | TRANSCRICAO; CODIGO | [09:28] Bruno; src/shared/errors/http-errors.ts:27 |
+| FDD-ERRO-02 | docs/FDD.md | Erro | WEBHOOK_INVALID_URL 400 para URL não HTTPS | TRANSCRICAO; CODIGO | [09:28] Bruno; [09:23] Sofia; src/shared/errors/http-errors.ts:3 |
+| FDD-ERRO-03 | docs/FDD.md | Erro | WEBHOOK_SECRET_REQUIRED quando webhook não tem secret utilizável | TRANSCRICAO | [09:28] Bruno |
+| FDD-ERRO-04 | docs/FDD.md | Erro | WEBHOOK_INACTIVE para webhook desativado | TRANSCRICAO | [09:21] Bruno; [09:29] Larissa |
+| FDD-ERRO-05 | docs/FDD.md | Erro | WEBHOOK_SECRET_ROTATION_IN_PROGRESS durante grace period de 24 h | TRANSCRICAO | [09:21] Sofia; [09:29] Larissa |
+| FDD-ERRO-06 | docs/FDD.md | Erro | WEBHOOK_DEAD_LETTER_NOT_FOUND para item de DLQ inexistente | TRANSCRICAO | [09:18] Diego; [09:29] Larissa |
+| FDD-ERRO-07 | docs/FDD.md | Erro | WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED para replay repetido | TRANSCRICAO | [09:18] Diego; [09:29] Larissa |
+| FDD-ERRO-08 | docs/FDD.md | Erro | WEBHOOK_PAYLOAD_TOO_LARGE acima de 64 KB sem envio | TRANSCRICAO | [09:23] Sofia; [09:24] Larissa |
+| FDD-ERRO-09 | docs/FDD.md | Erro | WEBHOOK_DELIVERY_TIMEOUT após 10 s com retry | TRANSCRICAO | [09:42] Diego |
+| FDD-ERRO-10 | docs/FDD.md | Erro | WEBHOOK_DELIVERY_HTTP_ERROR para resposta não-2xx com retry | TRANSCRICAO | [09:15] Diego |
+| FDD-ERRO-11 | docs/FDD.md | Erro | WEBHOOK_DELIVERY_NETWORK_ERROR para cliente fora do ar com retry | TRANSCRICAO | [09:14] Larissa; [09:15] Diego |
+| FDD-ERRO-12 | docs/FDD.md | Erro | WEBHOOK_RETRIES_EXHAUSTED como motivo da DLQ | TRANSCRICAO | [09:15] Diego; [09:18] Diego |
+| FDD-ERRO-13 | docs/FDD.md | Erro | WEBHOOK_OUTBOX_WRITE_FAILED 500 com rollback da mudança de status | TRANSCRICAO; CODIGO | [09:40] Bruno; src/middlewares/error.middleware.ts:15 |
+| FDD-RES-01 | docs/FDD.md | Decisão | Timeout HTTP de 10 s tratado como falha | TRANSCRICAO | [09:42] Diego |
+| FDD-RES-02 | docs/FDD.md | Decisão | Backoff exponencial persistido em next_attempt_at | TRANSCRICAO | [09:17] Larissa |
+| FDD-RES-03 | docs/FDD.md | Decisão | Fallback via DLQ e replay manual sem e-mail | TRANSCRICAO | [09:18] Diego; [09:37] Larissa |
+| FDD-RES-04 | docs/FDD.md | Decisão | Transação de pedidos sem HTTP, só consulta de interesse e insert | TRANSCRICAO | [09:04] Bruno; [09:34] Bruno |
+| FDD-RES-05 | docs/FDD.md | Decisão | Paralelismo por pedido limita impacto de cliente lento | TRANSCRICAO | [09:04] Bruno; [09:12] Diego |
+| FDD-RES-06 | docs/FDD.md | Decisão | Worker separado tolera reinício com estado no banco e shutdown gracioso | TRANSCRICAO; CODIGO | [09:11] Diego; src/server.ts:13 |
+| FDD-RES-07 | docs/FDD.md | Decisão | Erro de tick é logado e o loop continua | TRANSCRICAO; CODIGO | [09:29] Bruno; src/shared/logger/index.ts |
+| FDD-RES-08 | docs/FDD.md | Decisão | Sem seguir redirect para manter TLS obrigatório | TRANSCRICAO | [09:23] Sofia |
+| FDD-RES-09 | docs/FDD.md | Decisão | Limite de 64 KB com erro em vez de truncar | TRANSCRICAO | [09:23] Sofia; [09:24] Diego; [09:24] Larissa |
+| FDD-OBS-01 | docs/FDD.md | Decisão | Log de evento enfileirado via Pino | TRANSCRICAO; CODIGO | [09:29] Bruno; src/shared/logger/index.ts |
+| FDD-OBS-02 | docs/FDD.md | Decisão | Log de entrega com status, duração e lag | TRANSCRICAO | [09:34] Marcos; [09:29] Bruno |
+| FDD-OBS-03 | docs/FDD.md | Decisão | Log de falha de entrega com próximo retry | TRANSCRICAO | [09:15] Diego; [09:29] Bruno |
+| FDD-OBS-04 | docs/FDD.md | Decisão | Log de evento movido para DLQ | TRANSCRICAO | [09:18] Diego |
+| FDD-OBS-05 | docs/FDD.md | Decisão | Log de auditoria de quem fez o replay | TRANSCRICAO | [09:36] Sofia |
+| FDD-OBS-06 | docs/FDD.md | Decisão | Log de rotação de secret sem expor a secret | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
+| FDD-OBS-07 | docs/FDD.md | Decisão | Log periódico de contagens por status da outbox | TRANSCRICAO | [09:08] Diego |
+| FDD-OBS-08 | docs/FDD.md | Decisão | Logs de ciclo de vida do worker como processo separado | TRANSCRICAO; CODIGO | [09:11] Diego; src/server.ts:10 |
+| FDD-OBS-09 | docs/FDD.md | Decisão | Redaction de secrets no logger Pino | TRANSCRICAO; CODIGO | [09:22] Diego; src/shared/logger/index.ts:4 |
+| FDD-OBS-10 | docs/FDD.md | Métrica | Lag commit até primeira tentativa com alerta acima de 10 s | TRANSCRICAO | [09:02] Marcos; [09:10] Larissa |
+| FDD-OBS-11 | docs/FDD.md | Métrica | Idade do pendente mais antigo na outbox | TRANSCRICAO | [09:02] Marcos; [09:08] Diego |
+| FDD-OBS-12 | docs/FDD.md | Métrica | Taxa de sucesso de entrega por webhook | TRANSCRICAO | [09:34] Marcos |
+| FDD-OBS-13 | docs/FDD.md | Métrica | Duração das chamadas ao cliente | TRANSCRICAO | [09:34] Marcos; [09:42] Diego |
+| FDD-OBS-14 | docs/FDD.md | Métrica | Tamanho e entrada da DLQ | TRANSCRICAO | [09:18] Diego |
+| FDD-OBS-15 | docs/FDD.md | Métrica | Heartbeat do worker separado | TRANSCRICAO | [09:11] Diego |
+| FDD-OBS-16 | docs/FDD.md | Métrica | Eventos enfileirados por customer para decidir rate limiting | TRANSCRICAO | [09:38] Diego; [09:39] Diego |
+| FDD-OBS-17 | docs/FDD.md | Decisão | Tracing por IDs de correlação requestId, orderId e eventId sem biblioteca nova | TRANSCRICAO; CODIGO | [09:25] Diego; [09:29] Bruno; src/middlewares/request-logger.middleware.ts:6 |
+| FDD-INT-01 | docs/FDD.md | Integração | changeStatus chama publishWebhookEvent com tx após history e antes do refresh | TRANSCRICAO; CODIGO | [09:40] Bruno; [09:41] Bruno; src/modules/orders/order.service.ts:159 |
+| FDD-INT-02 | docs/FDD.md | Integração | Erros WEBHOOK_ estendem AppError, BadRequestError e ConflictError existentes | TRANSCRICAO; CODIGO | [09:28] Bruno; src/shared/errors/app-error.ts; src/shared/errors/http-errors.ts:33 |
+| FDD-INT-03 | docs/FDD.md | Integração | Error middleware trata AppError do módulo sem mudança e worker trata erros próprios | TRANSCRICAO; CODIGO | [09:29] Bruno; src/middlewares/error.middleware.ts:15 |
+| FDD-INT-04 | docs/FDD.md | Integração | Rotas usam authenticate e requireRole ADMIN no admin | TRANSCRICAO; CODIGO | [09:36] Larissa; [09:37] Sofia; src/middlewares/auth.middleware.ts:27; src/middlewares/auth.middleware.ts:49 |
+| FDD-INT-05 | docs/FDD.md | Integração | Validação Zod pelo validate middleware existente | TRANSCRICAO; CODIGO | [09:23] Sofia; [09:30] Larissa; src/middlewares/validate.middleware.ts:11 |
+| FDD-INT-06 | docs/FDD.md | Integração | Composição em buildControllers e montagem das rotas em /api/v1 | CODIGO | src/app.ts:26; src/routes/index.ts:21 |
+| FDD-INT-07 | docs/FDD.md | Integração | src/worker.ts espelha server.ts com PrismaClient próprio por processo | TRANSCRICAO; CODIGO | [09:11] Larissa; [09:30] Bruno; src/server.ts; src/config/database.ts:4 |
+| FDD-INT-08 | docs/FDD.md | Integração | Novas variáveis de ambiente no envSchema e .env.example | CODIGO | src/config/env.ts:3; .env.example |
+| FDD-INT-09 | docs/FDD.md | Integração | Reuso do logger Pino com child e redaction de secret | TRANSCRICAO; CODIGO | [09:29] Bruno; src/shared/logger/index.ts:4 |
+| FDD-INT-10 | docs/FDD.md | Integração | Migração Prisma com novos models e relação em Customer em UUID | TRANSCRICAO; CODIGO | [09:51] Larissa; prisma/schema.prisma:40 |
+| FDD-INT-11 | docs/FDD.md | Integração | Listagens paginadas com helper paginated existente | CODIGO | src/shared/http/response.ts:22 |
+| FDD-INT-12 | docs/FDD.md | Integração | Scripts worker e worker:dev no package.json compilados pelo build existente | TRANSCRICAO; CODIGO | [09:11] Larissa; package.json:10; tsconfig.build.json |
+| FDD-INT-13 | docs/FDD.md | Integração | tests/setup.ts limpa tabelas de webhook antes de customers | CODIGO | tests/setup.ts:9 |
+| FDD-DEP-01 | docs/FDD.md | Dependência | Sem novas dependências: fetch e crypto do Node 20, uuid, Zod e Pino existentes | TRANSCRICAO; CODIGO | [09:29] Bruno; package.json:7; src/middlewares/request-logger.middleware.ts:2 |
+| FDD-DEP-02 | docs/FDD.md | Dependência | MySQL existente e mesma DATABASE_URL com migração aditiva | TRANSCRICAO; CODIGO | [09:07] Diego; [09:30] Bruno; docker-compose.yml |
+| FDD-DEP-03 | docs/FDD.md | Dependência | Contrato de PATCH /orders/:id/status preservado | CODIGO | src/modules/orders/order.routes.ts:19 |
+| FDD-DEP-04 | docs/FDD.md | Dependência | Ordem de deploy migração, API e worker sem perda de eventos | TRANSCRICAO | [09:06] Diego; [09:11] Diego |
+| FDD-DEP-05 | docs/FDD.md | Dependência | Exatamente uma instância do worker | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
+| FDD-DEP-06 | docs/FDD.md | Dependência | Clientes expõem HTTPS, validam assinatura e deduplicam, documentado no portal | TRANSCRICAO | [09:20] Sofia; [09:25] Diego; [09:26] Marcos |
+| FDD-DEP-07 | docs/FDD.md | Dependência | Revisão de segurança de no mínimo 2 dias úteis antes do deploy | TRANSCRICAO | [09:46] Sofia; [09:49] Sofia |
+| FDD-CA-01 | docs/FDD.md | Critério de aceitação | Mudança assinada por 2 webhooks gera 2 linhas com mesmo event_id | TRANSCRICAO | [09:06] Diego; [09:25] Diego |
+| FDD-CA-02 | docs/FDD.md | Critério de aceitação | Status sem interessado não gera linha | TRANSCRICAO | [09:34] Bruno |
+| FDD-CA-03 | docs/FDD.md | Critério de aceitação | Falha na outbox faz rollback de status, histórico e estoque | TRANSCRICAO; CODIGO | [09:40] Bruno; src/modules/orders/order.service.ts:131 |
+| FDD-CA-04 | docs/FDD.md | Critério de aceitação | Cliente fora do ar não afeta PATCH de status | TRANSCRICAO | [09:04] Bruno |
+| FDD-CA-05 | docs/FDD.md | Critério de aceitação | Tick entrega evento e marca entregue com delivery SUCCESS | TRANSCRICAO | [09:08] Diego |
+| FDD-CA-06 | docs/FDD.md | Critério de aceitação | Requisição contém os headers definidos | TRANSCRICAO | [09:44] Diego; [09:45] Diego |
+| FDD-CA-07 | docs/FDD.md | Critério de aceitação | Assinatura confere com secret atual e anterior no grace period | TRANSCRICAO | [09:22] Sofia |
+| FDD-CA-08 | docs/FDD.md | Critério de aceitação | Falhas agendam retries em 1m, 5m, 30m, 2h e 12h | TRANSCRICAO | [09:17] Larissa |
+| FDD-CA-09 | docs/FDD.md | Critério de aceitação | Falha final move para DLQ e remove da outbox | TRANSCRICAO | [09:18] Diego |
+| FDD-CA-10 | docs/FDD.md | Critério de aceitação | Payload grande, webhook inativo ou sem secret vão direto para DLQ | TRANSCRICAO | [09:24] Larissa |
+| FDD-CA-11 | docs/FDD.md | Critério de aceitação | Replay ADMIN 202, repetido 409 e OPERATOR 403 | TRANSCRICAO; CODIGO | [09:36] Larissa; src/middlewares/auth.middleware.ts:49 |
+| FDD-CA-12 | docs/FDD.md | Critério de aceitação | URL http recusada, secret só na criação | TRANSCRICAO | [09:23] Sofia; [09:31] Marcos |
+| FDD-CA-13 | docs/FDD.md | Critério de aceitação | Rotação durante grace period recusada | TRANSCRICAO | [09:21] Sofia |
+| FDD-CA-14 | docs/FDD.md | Critério de aceitação | Deliveries com últimos 100 e dados de resposta | TRANSCRICAO | [09:34] Marcos |
+| FDD-CA-15 | docs/FDD.md | Critério de aceitação | Eventos do mesmo pedido chegam em ordem | TRANSCRICAO | [09:12] Larissa; [09:12] Diego |
+| FDD-CA-16 | docs/FDD.md | Critério de aceitação | Linha processando órfã é recuperada na partida | TRANSCRICAO | [09:11] Diego |
+| FDD-CA-17 | docs/FDD.md | Critério de aceitação | Nenhum log contém secret em claro | TRANSCRICAO | [09:22] Diego |
+| FDD-CA-18 | docs/FDD.md | Critério de aceitação | Lint e testes passam sem novas dependências | TRANSCRICAO; CODIGO | [09:29] Bruno; package.json:17 |
+| FDD-RSC-01 | docs/FDD.md | Risco | Transação de changeStatus mais longa com consulta e insert extras | TRANSCRICAO; CODIGO | [09:34] Bruno; src/modules/orders/order.service.ts:131 |
+| FDD-RSC-02 | docs/FDD.md | Risco | Cliente lento atrasa outros no single-worker | TRANSCRICAO | [09:42] Diego; [09:12] Diego |
+| FDD-RSC-03 | docs/FDD.md | Risco | Duas instâncias do worker quebram ordem e duplicam envios | TRANSCRICAO | [09:12] Diego |
+| FDD-RSC-04 | docs/FDD.md | Risco | Vazamento da chave de cifra expõe todas as secrets | TRANSCRICAO | [09:46] Sofia |
+| FDD-RSC-05 | docs/FDD.md | Risco | Secret aparecer em log | TRANSCRICAO | [09:22] Diego |
+| FDD-RSC-06 | docs/FDD.md | Risco | Rajada de eventos para um cliente | TRANSCRICAO | [09:38] Diego |
+| FDD-RSC-07 | docs/FDD.md | Risco | Crescimento contínuo de outbox e deliveries | TRANSCRICAO | [09:08] Diego |
+| FDD-RSC-08 | docs/FDD.md | Risco | Cliente sem dedup processa duplicata | TRANSCRICAO | [09:24] Diego; [09:26] Marcos |
+| FDD-RSC-09 | docs/FDD.md | Risco | Prazo de 3 sprints com revisão de segurança no fim | TRANSCRICAO | [09:45] Marcos; [09:46] Larissa; [09:47] Larissa |
+| FDD-Q-01 | docs/FDD.md | Questão em aberto | 5 tentativas versus 5 intervalos somando 15 h implica 6 chamadas | TRANSCRICAO | [09:15] Diego; [09:17] Diego; [09:17] Larissa |
+| FDD-Q-02 | docs/FDD.md | Questão em aberto | Ordem por pedido pode quebrar quando evento anterior está em retry | TRANSCRICAO | [09:12] Diego; [09:17] Diego |
+| FDD-Q-03 | docs/FDD.md | Questão em aberto | X-Timestamp fora da assinatura que cobre só o corpo | TRANSCRICAO | [09:22] Sofia; [09:44] Diego |
+| FDD-Q-04 | docs/FDD.md | Questão em aberto | SSRF com URL HTTPS apontando para host interno | TRANSCRICAO | [09:23] Sofia; [09:46] Sofia |
+| FDD-Q-05 | docs/FDD.md | Questão em aberto | customerId no body sem vínculo usuário-customer e permissões a endurecer | TRANSCRICAO | [09:32] Larissa; [09:37] Sofia |
+| FDD-PLAN-01 | docs/FDD.md | Escopo | Sprint 1 modelagem de outbox e DLQ | TRANSCRICAO | [09:46] Larissa |
+| FDD-PLAN-02 | docs/FDD.md | Escopo | Sprint 2 worker e retry | TRANSCRICAO | [09:46] Larissa |
+| FDD-PLAN-03 | docs/FDD.md | Escopo | Sprint 3 CRUD, integração em changeStatus, HMAC e revisão de segurança | TRANSCRICAO | [09:46] Larissa; [09:46] Sofia; [09:47] Larissa |
