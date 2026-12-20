@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-002: Worker em processo separado com polling de 2 segundos
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-002-CTX-01** Com a outbox ([ADR-001](ADR-001-outbox-no-mysql.md)), alguém precisa ler os eventos pendentes e entregá-los.

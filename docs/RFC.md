@@ -9,16 +9,6 @@ tracker: docs/TRACKER.md
 
 # RFC: Notificação de mudança de status de pedidos via webhooks
 
-## Metadados
-
-| Campo | Valor |
-|---|---|
-| Autor | Larissa (Tech Lead) |
-| Status | Em revisão |
-| Data | 2026-12-20 |
-| Revisores | Marcos (Product Manager), Bruno (Engenheiro Pleno, Pedidos), Diego (Engenheiro Sênior, Plataforma), Sofia (Engenharia de Segurança) |
-| Documentos relacionados | ADR-001 a ADR-008 (ver [Decisões relacionadas](#decisões-relacionadas)); detalhe de construção no FDD |
-
 ## Resumo executivo (TL;DR)
 
 Clientes B2B hoje descobrem mudanças nos pedidos consultando a nossa API repetidamente, o que é lento e caro para eles, e um deles condiciona a permanência a uma solução até o fim do trimestre. Propomos **notificar ativamente o cliente, em menos de 10 segundos, sempre que um pedido dele mudar de status**, por meio de webhooks que ele mesmo cadastra e configura.

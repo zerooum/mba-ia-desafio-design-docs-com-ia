@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-003: Retry com backoff exponencial (5 tentativas) e DLQ em tabela separada
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-003-CTX-01** O endpoint do cliente pode estar fora do ar ou lento. Já houve cliente com indisponibilidade de duas horas em manutenção planejada.

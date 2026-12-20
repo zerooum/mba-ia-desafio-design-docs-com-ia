@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-001: Padrão Outbox no MySQL, atômico com a mudança de status
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-001-CTX-01** Clientes B2B (Atlas Comercial, MaxDistribuição, Nova Cargo) fazem polling em `GET /orders` e pedem notificação "em tempo real" (< 10 s) quando o status de um pedido muda.

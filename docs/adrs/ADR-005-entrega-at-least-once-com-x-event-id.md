@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-005: Garantia de entrega at-least-once com idempotência via X-Event-Id
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-005-CTX-01** Com outbox, worker e retries ([ADR-001](ADR-001-outbox-no-mysql.md), [ADR-003](ADR-003-retry-backoff-exponencial-e-dlq.md)), um evento pode ser reenviado, por exemplo por timeout depois que o cliente já processou.

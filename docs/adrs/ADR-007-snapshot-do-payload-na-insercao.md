@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-007: Payload renderizado (snapshot) no momento da inserção na outbox
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-007-CTX-01** O evento pode ficar horas na outbox por causa de retries ([ADR-003](ADR-003-retry-backoff-exponencial-e-dlq.md)), e o pedido pode mudar nesse meio-tempo.

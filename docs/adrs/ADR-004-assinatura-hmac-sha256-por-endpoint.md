@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-004: Assinatura HMAC-SHA256 com secret por endpoint e rotação com grace period de 24h
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-004-CTX-01** Webhooks são outbound: eventos com dados de pedidos saem da nossa infraestrutura para endpoints dos clientes.

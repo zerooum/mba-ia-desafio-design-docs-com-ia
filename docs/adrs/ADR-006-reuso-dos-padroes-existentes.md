@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-006: Reuso máximo dos padrões existentes do projeto
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-006-CTX-01** A codebase organiza cada domínio em `src/modules/<dominio>` com controller, service, repository, routes e schemas (ex.: `src/modules/orders/`).

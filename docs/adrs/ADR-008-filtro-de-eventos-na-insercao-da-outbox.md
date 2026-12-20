@@ -7,10 +7,6 @@ tracker: docs/TRACKER.md
 
 # ADR-008: Filtro de eventos por status aplicado na inserção da outbox
 
-## Status
-
-Aceito
-
 ## Contexto e Problema
 
 - **ADR-008-CTX-01** Cada webhook cadastrado define uma lista de status de interesse (ex.: só `SHIPPED` e `DELIVERED`).
